@@ -1,0 +1,165 @@
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import { loadEnvFile } from "node:process";
+import { addAccount, addAsset, addTransaction, openTransaction, PASSWORD, plain, registerUser, save } from "./helpers";
+
+try {
+  loadEnvFile(".env.local");
+} catch {
+  // Kintamieji gali būti nustatyti aplinkoje.
+}
+
+test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async ({ page, browser }) => {
+  const email = await registerUser(page);
+  await expect(page.getByText("Pradėkite nuo savo duomenų")).toBeVisible();
+
+  await addAccount(page, "Brokeris");
+  await addAsset(page, "ETF", "VWCE", "Vanguard FTSE All-World");
+  await addAsset(page, "Bitcoin", "BTC", "Bitcoin");
+  await addAsset(page, "Pensijų fondai", "PF3", "III pakopos fondas");
+  await addAsset(page, "Akcijos", "AAPL", "Apple", "USD");
+
+  await addTransaction(page, "Įmoka", { Data: "2026-01-02", Suma: "10 000" });
+  await addTransaction(page, "Pirkimas", { Data: "2026-01-05", Turtas: "VWCE – Vanguard FTSE All-World", Kiekis: "10", "Vieneto kaina": "100", Komisiniai: "2" });
+  await addTransaction(page, "Pirkimas", { Data: "2026-01-06", Turtas: "BTC – Bitcoin", Kiekis: "0,05", "Vieneto kaina": "80000" });
+  await addTransaction(page, "Pirkimas", { Data: "2026-01-07", Turtas: "PF3 – III pakopos fondas", Kiekis: "1000", "Vieneto kaina": "1,5" });
+  await addTransaction(page, "Pardavimas", { Data: "2026-02-01", Turtas: "VWCE – Vanguard FTSE All-World", Kiekis: "5", "Vieneto kaina": "120", Komisiniai: "1" });
+  await addTransaction(page, "Dividendai", { Data: "2026-03-01", Turtas: "VWCE – Vanguard FTSE All-World", "Suma prieš mokesčius": "20", "Išskaityti mokesčiai": "3" });
+
+  // Užsienio valiuta be kurso atmetama, su kursu – priimama.
+  await openTransaction(page, "Pirkimas", { Data: "2026-03-02", Turtas: "AAPL – Apple", Kiekis: "2", "Vieneto kaina": "200" });
+  await page.getByRole("dialog").getByRole("button", { name: "Išsaugoti" }).click();
+  await expect(page.getByText("Įveskite USD kursą operacijos dieną")).toBeVisible();
+  await page.getByLabel(/^Kursas/).fill("0,9");
+  await save(page);
+
+  // Parduoti daugiau nei turima neleidžiama.
+  await openTransaction(page, "Pardavimas", { Data: "2026-04-01", Turtas: "BTC – Bitcoin", Kiekis: "1", "Vieneto kaina": "1" });
+  await page.getByRole("dialog").getByRole("button", { name: "Išsaugoti" }).click();
+  await expect(page.getByText(/BTC: 2026-04-01 parduota/)).toBeVisible();
+
+  await page.goto("/prices");
+  await expect(page.getByTestId("market-data-status")).toHaveText(/Automatinis atnaujinimas neprijungtas/);
+  for (const [asset, price] of [["VWCE – Vanguard FTSE All-World", "130"], ["BTC – Bitcoin", "90000"], ["PF3 – III pakopos fondas", "1,6"]]) {
+    await page.getByRole("button", { name: "Kaina", exact: true }).click();
+    await page.getByLabel("Turtas").selectOption({ label: asset! });
+    await page.getByLabel("Kaina", { exact: true }).fill(price!);
+    await save(page);
+  }
+
+  await page.goto("/dashboard");
+  const stat = async (label: string) => plain(await page.getByTestId(`stat-${label}`).innerText());
+  // Pinigai: 10000 − 1002 − 4000 − 1500 + 599 + 17 = 4114 EUR ir −400 USD × 0,9 = 3754
+  await expect.poll(() => stat("Pinigai")).toContain("3 754,00 €");
+  // VWCE 650 + BTC 4500 + PF 1600 + AAPL 360 = 7110
+  expect(await stat("Investicijų vertė")).toContain("7 110,00 €");
+  // 501 + 4000 + 1500 + 360 = 6361
+  expect(await stat("Investuotas kapitalas")).toContain("6 361,00 €");
+  // Nerealizuotas 749 + realizuotas 98 + dividendai 17 = 864
+  expect(await stat("Bendras pelnas")).toContain("+864,00 €");
+  expect(plain(await page.getByTestId("net-worth").innerText())).toBe("10 864,00 €");
+  expect(await stat("Bitcoin")).toContain("4 500,00 €");
+  expect(await stat("Pensijų fondai")).toContain("1 600,00 €");
+  for (const period of ["1M", "3M", "6M", "1Y", "3Y", "ALL"]) {
+    await page.getByRole("button", { name: period, exact: true }).click();
+    await expect(page.getByRole("button", { name: period, exact: true })).toHaveAttribute("aria-pressed", "true");
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // Dienos momentinė kopija įrašyta su ta pačia verte.
+  const owner = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+  expect((await owner.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
+  await expect
+    .poll(async () => (await owner.from("portfolio_snapshots").select("net_worth::text")).data)
+    .toEqual([{ net_worth: "10864.00000000" }]);
+
+  // Kitas vartotojas nieko nemato nei programoje, nei tiesiai per API.
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  const otherEmail = await registerUser(other);
+  await expect(other.getByText("Pradėkite nuo savo duomenų")).toBeVisible();
+  await other.goto("/accounts");
+  await expect(other.getByText("Sąskaitų dar nėra")).toBeVisible();
+  const intruder = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+  expect((await intruder.auth.signInWithPassword({ email: otherEmail, password: PASSWORD })).error).toBeNull();
+  for (const table of ["transactions", "accounts", "assets", "asset_prices", "dividends", "portfolio_snapshots", "latest_asset_prices"]) {
+    const { data, error } = await intruder.from(table).select("*");
+    expect(error, table).toBeNull();
+    expect(data, table).toEqual([]);
+  }
+  await context.close();
+});
+
+test("CSV importas: klaidos, sėkmė ir dublikatų praleidimas", async ({ page }) => {
+  await registerUser(page);
+  await addAccount(page, "Brokeris");
+  const upload = async (text: string) => {
+    await page.goto("/import");
+    await page.getByLabel("CSV failas").setInputFiles({ name: "operacijos.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+  };
+  const head = "date,type,account,symbol,asset_type,asset_name,quantity,price,amount,currency,fee,tax,fx_rate,note\n";
+
+  await upload(`${head}2026-01-01,BUY,Brokeris,ETH,,,1,2000,,EUR,,,,\n`);
+  await expect(page.getByText(/2 eilutė.*ETH/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Importuoti operacijas" })).toBeHidden();
+
+  const file =
+    `${head}2026-01-03,SELL,Brokeris,ETH,,,1,2500,,EUR,1,,,\n` +
+    "2026-01-01,DEPOSIT,Brokeris,,,,,,5000,EUR,,,,Pradžia\n" +
+    "2026-01-02,BUY,Brokeris,ETH,CRYPTO,Ethereum,2,2000,,EUR,,,,\n" +
+    "2026-01-02,FEE,Brokeris,,,,,,1.5,EUR,,,,\n" +
+    "2026-01-02,FEE,Brokeris,,,,,,1.5,EUR,,,,\n";
+  await upload(file.replace("2026-01-03,SELL,Brokeris,ETH,,,", "2026-01-03,SELL,Brokeris,ETH,CRYPTO,Ethereum,"));
+  await page.getByRole("button", { name: "Importuoti operacijas" }).click();
+  await expect(page.getByText("Importuota operacijų: 5")).toBeVisible();
+
+  await upload(file);
+  await page.getByRole("button", { name: "Importuoti operacijas" }).click();
+  await expect(page.getByText("Importuota operacijų: 0. Praleista dublikatų: 5")).toBeVisible();
+  await page.goto("/transactions");
+  await expect(page.getByTestId("transaction")).toHaveCount(5);
+  await page.goto("/accounts");
+  // 5000 − 4000 + 2499 − 3
+  expect(plain(await page.getByTestId("cash-Brokeris").innerText())).toBe("3 496,00 €");
+
+  // Supabase vienu atsakymu grąžina iki 1000 eilučių; likutis turi įskaityti visas.
+  await upload(head + "2026-02-01,DEPOSIT,Brokeris,,,,,,1,EUR,,,,\n".repeat(1200));
+  await page.getByRole("button", { name: "Importuoti operacijas" }).click();
+  await expect(page.getByText("Importuota operacijų: 1200")).toBeVisible();
+  await page.goto("/accounts");
+  await expect(page.getByTestId("cash-Brokeris")).toHaveText(/4.696,00/);
+});
+
+test("įrašų redagavimas ir trynimas, kitas turtas ir skolos", async ({ page }) => {
+  await registerUser(page);
+  await addAccount(page, "Bankas");
+  await addTransaction(page, "Įmoka", { Data: "2026-01-02", Suma: "1000" });
+  await page.getByRole("button", { name: /Redaguoti: Įmoka/ }).click();
+  await expect(page.getByLabel("Suma", { exact: true })).toHaveValue("1000");
+  await page.getByLabel("Suma", { exact: true }).fill("1500,50");
+  await save(page);
+  await expect(page.getByTestId("transaction")).toContainText(/1.500,50/);
+
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: "Ištrinti: Bankas" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ištrinti" }).click();
+  await expect(page.getByText("Įrašas susietas su operacijomis")).toBeVisible();
+
+  await page.goto("/wealth");
+  await page.getByRole("button", { name: "Pridėti turtą" }).click();
+  await page.getByLabel("Pavadinimas").fill("Butas");
+  await page.getByLabel("Dabartinė vertė").fill("100000");
+  await save(page);
+  await page.getByRole("button", { name: "Pridėti skolą" }).click();
+  await page.getByLabel("Pavadinimas").fill("Būsto paskola");
+  await page.getByLabel("Likusi skola").fill("60000");
+  await save(page);
+  await page.goto("/dashboard");
+  await expect.poll(async () => plain(await page.getByTestId("net-worth").innerText())).toBe("41 500,50 €");
+
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: /Ištrinti: Įmoka/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ištrinti" }).click();
+  await expect(page.getByText("Operacijų dar nėra")).toBeVisible();
+});

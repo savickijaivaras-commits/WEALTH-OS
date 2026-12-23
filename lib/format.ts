@@ -31,5 +31,9 @@ export const formatPercent = (value: Value, options: { sign?: boolean } = {}) =>
     signDisplay: options.sign ? "exceptZero" : "negative",
   }).format(Number(value))} %`;
 
-export const formatCompact = (value: number) =>
-  new Intl.NumberFormat("lt-LT", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+/** Ašies žymos: sveiki skaičiai, nuo milijono – sutrumpintai. */
+export const formatAxis = (value: number) =>
+  new Intl.NumberFormat(
+    "lt-LT",
+    Math.abs(value) >= 1_000_000 ? { notation: "compact", maximumFractionDigits: 2 } : { maximumFractionDigits: 0 },
+  ).format(value);

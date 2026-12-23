@@ -4,16 +4,16 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "border border-destructive/40 text-destructive hover:bg-destructive/10",
-        outline: "border border-input bg-card hover:bg-accent",
+        default: "bg-primary text-primary-foreground hover:bg-active",
+        destructive: "border border-destructive/60 text-destructive hover:bg-destructive/10",
+        outline: "bg-secondary shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-white/25",
         ghost: "hover:bg-accent",
       },
-      size: { default: "h-10 px-4", sm: "h-9 px-3", icon: "size-10" },
+      size: { default: "h-11.5 px-4.5", sm: "h-10 px-4", icon: "size-11" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

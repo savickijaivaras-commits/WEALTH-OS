@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const Card = ({ className, ...props }: ComponentProps<"section">) => (
-  <section className={cn("rounded-xl border bg-card text-card-foreground", className)} {...props} />
+  <section className={cn("glass rounded-xl text-card-foreground", className)} {...props} />
 );
 
 export const CardHeader = ({ className, ...props }: ComponentProps<"div">) => (
@@ -10,7 +10,7 @@ export const CardHeader = ({ className, ...props }: ComponentProps<"div">) => (
 );
 
 export const CardTitle = ({ className, ...props }: ComponentProps<"h2">) => (
-  <h2 className={cn("text-base font-semibold", className)} {...props} />
+  <h2 className={cn("text-[0.9375rem] font-medium text-muted-foreground", className)} {...props} />
 );
 
 export const CardContent = ({ className, ...props }: ComponentProps<"div">) => (

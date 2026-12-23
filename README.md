@@ -52,7 +52,7 @@ supabase/migrations   lentelės, taisyklės, RLS
 tests/                unit, db, e2e
 ```
 
-Spalvos, šriftas ir apvalinimai aprašyti kintamaisiais `app/globals.css`.
+Dizainas „Stiklas“ (tamsus fonas, permatomos kortelės, oranžinis akcentas): spalvos, šriftas, apvalinimai ir stiklo efektas aprašyti `app/globals.css`.
 
 ## Skaičiavimo taisyklės
 

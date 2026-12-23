@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -11,18 +10,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1110" },
-  ],
+  themeColor: "#0b0b0d",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="lt" className={GeistSans.variable}>
+    <html lang="lt">
       <body>
-        {children}
-        <Toaster theme="system" position="top-center" />
+        <div className="glow relative isolate min-h-dvh overflow-clip">
+          {children}
+        </div>
+        <Toaster theme="dark" position="top-center" />
       </body>
     </html>
   );

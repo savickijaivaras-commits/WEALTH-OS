@@ -1,3 +1,13 @@
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChartNoAxesCombined,
+  HandCoins,
+  Minus,
+  Plus,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { after } from "next/server";
@@ -5,37 +15,46 @@ import type { ReactNode } from "react";
 import { AllocationChart } from "@/components/dashboard/allocation-chart";
 import { Change } from "@/components/dashboard/change";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
+import { NetWorthChange, PeriodProvider, type HistoryPoint } from "@/components/dashboard/period";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { ValuationWarning } from "@/components/dashboard/valuation-warning";
 import { TransactionDialog } from "@/components/forms/transaction-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, Warning } from "@/components/ui/notice";
+import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
 import { listSnapshots, loadPortfolio } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
 import { daysBetween, todayIso } from "@/lib/dates";
-import { convertToBase, sum, ZERO } from "@/lib/finance";
-import { formatMoney } from "@/lib/format";
+import { convertToBase, dec, sum, ZERO, type TransactionType } from "@/lib/finance";
+import { formatMoney, formatPercent } from "@/lib/format";
+import { TRANSACTION_LABELS } from "@/lib/labels";
 import { getMarketDataStatus } from "@/lib/market-data/registry";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Apžvalga" };
 
 const STALE_AFTER_DAYS = 7;
+const RECENT_COUNT = 5;
 
-function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
-  return (
-    <Card className="p-4 sm:p-5" data-testid={`stat-${label}`}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
-      {detail && <div className="mt-1 text-xs text-muted-foreground">{detail}</div>}
-    </Card>
-  );
+const TRANSACTION_ICONS: Record<TransactionType, LucideIcon> = {
+  BUY: ChartNoAxesCombined,
+  SELL: HandCoins,
+  DEPOSIT: ArrowDownToLine,
+  WITHDRAWAL: ArrowUpFromLine,
+  DIVIDEND: Plus,
+  FEE: Minus,
+  ADJUSTMENT: SlidersHorizontal,
+};
+
+function Total({ children }: { children: ReactNode }) {
+  return <p className="mt-0.5 mb-3.5 text-2xl font-semibold tracking-tight tabular-nums">{children}</p>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b py-2.5 text-sm last:border-0">
+    <div className="flex items-baseline justify-between gap-4 border-t py-2.5 text-[0.9375rem]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right tabular-nums">{children}</dd>
     </div>
@@ -75,10 +94,28 @@ export default async function DashboardPage() {
 
   after(() => saveSnapshot(session, summary, today));
 
-  const points = snapshots
+  const history: HistoryPoint[] = snapshots
     .filter((s) => s.snapshot_date < today)
-    .map((s) => ({ date: s.snapshot_date, value: Number(s.net_worth) }));
-  if (summary.isComplete) points.push({ date: today, value: summary.netWorth.toNumber() });
+    .map((s) => ({
+      date: s.snapshot_date,
+      netWorth: Number(s.net_worth),
+      withoutReturn: dec(s.net_worth).minus(dec(s.total_return)).toNumber(),
+      investments: Number(s.portfolio_value),
+      cash: Number(s.cash_value),
+      bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
+      pension: s.pension_value === null ? null : Number(s.pension_value),
+    }));
+  if (summary.isComplete) {
+    history.push({
+      date: today,
+      netWorth: summary.netWorth.toNumber(),
+      withoutReturn: summary.netWorth.minus(summary.totalReturn).toNumber(),
+      investments: summary.portfolioValue.toNumber(),
+      cash: summary.cash.toNumber(),
+      bitcoin: summary.valueByType.BITCOIN.toNumber(),
+      pension: summary.valueByType.PENSION_FUND.toNumber(),
+    });
+  }
 
   const open = summary.positions.filter((p) => p.quantity.gt(0));
   const quoted = open.filter((p) => p.quote);
@@ -95,10 +132,12 @@ export default async function DashboardPage() {
         .map((c) => convertToBase(c.balance, c.currency, currency, rates) ?? ZERO),
     ).lt(0),
   );
+  const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+  const symbol = new Map(assets.map((a) => [a.id, a.symbol]));
   const marketData = getMarketDataStatus();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ValuationWarning summary={summary} assets={assets} />
       {overdrawn.length > 0 && (
         <Warning>
@@ -112,45 +151,42 @@ export default async function DashboardPage() {
         </Warning>
       )}
 
-      <Card>
-        <CardContent className="space-y-6 sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-sm text-muted-foreground">Grynasis turtas</h1>
-              <p data-testid="net-worth" className="mt-1 text-4xl font-semibold tracking-tight sm:text-5xl">
-                {money(summary.netWorth)}
-              </p>
-            </div>
+      <PeriodProvider history={history} today={today} currency={currency}>
+        <header className="px-2 pb-3">
+          <h1 className="font-medium text-foreground/90">Grynasis turtas</h1>
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+            <p data-testid="net-worth" className="text-[clamp(2.25rem,11vw,3.375rem)] leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap">
+              {money(summary.netWorth)}
+            </p>
+            <NetWorthChange />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
             {accounts.length > 0 && (
               <TransactionDialog
-                trigger="Operacija"
+                trigger="Pridėti operaciją"
                 accounts={accountOptions(accounts)}
                 assets={assetOptions(assets)}
                 baseCurrency={currency}
               />
             )}
+            <Button asChild variant="outline"><Link href="/prices">Atnaujinti kainas</Link></Button>
           </div>
-          <GrowthChart points={points} today={today} currency={currency} />
-        </CardContent>
-      </Card>
+        </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Stat label="Investicijų vertė" value={money(summary.portfolioValue)} />
-        <Stat label="Investuotas kapitalas" value={money(summary.investedCapital)} detail="Turimų pozicijų savikaina" />
-        <Stat
-          label="Bendras pelnas"
-          value={<Change value={summary.totalReturn} currency={currency} />}
-          detail="Realizuotas, nerealizuotas ir dividendai"
-        />
-        <Stat label="Pinigai" value={money(summary.cash)} />
-        <Stat label="Bitcoin" value={money(summary.valueByType.BITCOIN)} />
-        <Stat label="Pensijų fondai" value={money(summary.valueByType.PENSION_FUND)} />
-      </div>
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+          <StatCard label="Investicijų vertė" value={money(summary.portfolioValue)} metric="investments" />
+          <StatCard label="Pinigų likučiai" value={money(summary.cash)} metric="cash" />
+          <StatCard label="Bitcoin" value={money(summary.valueByType.BITCOIN)} metric="bitcoin" />
+          <StatCard label="Pensijų fondai" value={money(summary.valueByType.PENSION_FUND)} metric="pension" />
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="self-start">
-          <CardHeader><CardTitle>Turto paskirstymas</CardTitle></CardHeader>
-          <CardContent>
+        <div className="grid gap-2.5 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+          <Card className="min-w-0 p-4 sm:p-5">
+            <CardTitle className="mb-2">Turto augimas</CardTitle>
+            <GrowthChart />
+          </Card>
+          <Card className="flex min-w-0 flex-col p-4 sm:p-5">
+            <CardTitle className="mb-1">Turto paskirstymas</CardTitle>
             {summary.allocation.length > 0 ? (
               <AllocationChart
                 currency={currency}
@@ -161,45 +197,79 @@ export default async function DashboardPage() {
                 }))}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Nėra įvertinto turto.</p>
+              <p className="text-sm">Nėra įvertinto turto.</p>
             )}
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>Pelno sudėtis</CardTitle></CardHeader>
-            <CardContent className="py-3">
-              <dl>
-                <Row label="Nerealizuotas pelnas"><Change value={summary.unrealizedPnL} currency={currency} /></Row>
-                <Row label="Realizuotas pelnas"><Change value={summary.realizedPnL} currency={currency} /></Row>
-                <Row label="Dividendai po mokesčių"><Change value={summary.dividends} currency={currency} /></Row>
-                <Row label="Atskiri mokesčiai"><Change value={summary.fees.negated()} currency={currency} /></Row>
-                <Row label="Iš viso, nuo pirkimų sumos">
-                  <Change value={summary.totalReturn} percent={summary.totalReturnPercent} currency={currency} className="font-medium" />
-                </Row>
-                <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>
-              </dl>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Kainų duomenys</CardTitle>
-              <Button asChild variant="outline" size="sm"><Link href="/prices">Atnaujinti kainas</Link></Button>
-            </CardHeader>
-            <CardContent className="pt-3">
-              <p className="text-sm text-muted-foreground">{marketData.message}</p>
-              <dl className="mt-2">
-                <Row label="Naujausia kaina">{latestPriceDate ?? "Nėra"}</Row>
-                <Row label={`Senesnės nei ${STALE_AFTER_DAYS} d.`}>{stale} iš {open.length}</Row>
-                <Row label="Vertinama sandorio kaina">{tradePriced} iš {open.length}</Row>
-                <Row label="Be kainos">{open.length - quoted.length} iš {open.length}</Row>
-              </dl>
-            </CardContent>
           </Card>
         </div>
+      </PeriodProvider>
+
+      <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+        <Card className="min-w-0 px-4 pt-4 pb-2 sm:px-5" data-testid="total-return">
+          <CardTitle>Bendras pelnas</CardTitle>
+          <Total>
+            <Change value={summary.totalReturn} currency={currency} />{" "}
+            {summary.totalReturnPercent && (
+              <span className="block text-sm font-normal tracking-normal text-muted-foreground">
+                {formatPercent(summary.totalReturnPercent.toString(), { sign: true })} nuo pirkimų sumos
+              </span>
+            )}
+          </Total>
+          <dl>
+            <Row label="Investuotas kapitalas">{money(summary.investedCapital)}</Row>
+            <Row label="Nerealizuotas pelnas"><Change value={summary.unrealizedPnL} currency={currency} /></Row>
+            <Row label="Realizuotas pelnas"><Change value={summary.realizedPnL} currency={currency} /></Row>
+            <Row label="Dividendai po mokesčių"><Change value={summary.dividends} currency={currency} /></Row>
+            <Row label="Atskiri mokesčiai"><Change value={summary.fees.negated()} currency={currency} /></Row>
+          </dl>
+        </Card>
+
+        <Card className="min-w-0 px-4 pt-4 pb-2 sm:px-5">
+          <CardTitle>Grynojo turto sudėtis</CardTitle>
+          <Total>{money(summary.netWorth)}</Total>
+          <dl>
+            <Row label="Investicijos">{money(summary.portfolioValue)}</Row>
+            <Row label="Pinigų likučiai"><Change value={summary.cash} currency={currency} /></Row>
+            <Row label="Kitas turtas"><Change value={summary.otherAssets} currency={currency} /></Row>
+            <Row label="Įsipareigojimai"><Change value={summary.liabilities.negated()} currency={currency} /></Row>
+            <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>
+          </dl>
+        </Card>
+
+        <Card className="min-w-0 px-4 pt-4 pb-2 sm:px-5 md:col-span-2 xl:col-span-1">
+          <CardTitle className="mb-3">Naujausios operacijos</CardTitle>
+          {transactions.length === 0 && <p className="pb-3 text-sm">Operacijų dar nėra.</p>}
+          <ul>
+            {transactions.slice(0, RECENT_COUNT).map((t) => {
+              const Icon = TRANSACTION_ICONS[t.type];
+              return (
+                <li key={t.id} className="flex items-center gap-3 border-t py-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1 leading-snug">
+                    <p className="text-[0.9375rem] font-semibold">{TRANSACTION_LABELS[t.type]}</p>
+                    <p className="truncate text-[0.8125rem] text-muted-foreground">
+                      {(t.asset_id && symbol.get(t.asset_id)) ?? accountName.get(t.account_id)}, {t.trade_date}
+                    </p>
+                  </div>
+                  <p className="text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums">{describeTransaction(t).main}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       </div>
+
+      <Card className="p-4 sm:px-5" data-testid="price-status">
+        <CardTitle>Kainų duomenys</CardTitle>
+        <p className="mt-1 text-[0.9375rem]">{marketData.message}</p>
+        <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
+          <Row label="Naujausia kaina">{latestPriceDate ?? "Nėra"}</Row>
+          <Row label={`Senesnės nei ${STALE_AFTER_DAYS} d.`}>{stale} iš {open.length}</Row>
+          <Row label="Vertinama sandorio kaina">{tradePriced} iš {open.length}</Row>
+          <Row label="Be kainos">{open.length - quoted.length} iš {open.length}</Row>
+        </dl>
+      </Card>
     </div>
   );
 }

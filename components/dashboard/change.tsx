@@ -20,7 +20,6 @@ export function Change({
     <span
       className={cn(
         "tabular-nums",
-        rounded.gt(0) && "text-positive",
         rounded.lt(0) && "text-destructive",
         className,
       )}

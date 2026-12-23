@@ -8,27 +8,17 @@ import { Card } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/input";
 import { Empty } from "@/components/ui/notice";
 import { deleteTransaction } from "@/lib/actions/records";
+import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions, transactionFormValues } from "@/lib/data/options";
-import { listAccounts, listAssets, listTransactions, type TransactionRow } from "@/lib/data/queries";
+import { listAccounts, listAssets, listTransactions } from "@/lib/data/queries";
 import { dec, TRANSACTION_TYPES } from "@/lib/finance";
-import { formatMoney, formatPrice, formatQuantity } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { TRANSACTION_LABELS } from "@/lib/labels";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Operacijos" };
 
 const PAGE_SIZE = 50;
-
-function describe(t: TransactionRow): { main: string; detail: string | null } {
-  if (t.quantity !== null && t.price !== null) {
-    return {
-      main: formatMoney(dec(t.quantity).times(dec(t.price)).toString(), t.currency),
-      detail: `${formatQuantity(t.quantity)} × ${formatPrice(t.price, t.currency)}`,
-    };
-  }
-  if (t.quantity !== null) return { main: `${formatQuantity(t.quantity)} vnt.`, detail: null };
-  return { main: formatMoney(t.amount ?? "0", t.currency), detail: null };
-}
 
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   const params = await searchParams;
@@ -89,7 +79,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         ) : (
           <ul>
             {visible.map((t) => {
-              const { main, detail } = describe(t);
+              const { main, detail } = describeTransaction(t);
               const label = `${TRANSACTION_LABELS[t.type]}${t.asset_id ? ` ${symbol.get(t.asset_id)}` : ""}`;
               const costs = dec(t.fee).plus(dec(t.tax));
               return (

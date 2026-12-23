@@ -82,7 +82,15 @@ const liabilityRow = z.object({
   interest_rate: numeric.nullable(),
   as_of: z.string(),
 });
-const snapshotRow = z.object({ snapshot_date: z.string(), net_worth: numeric, portfolio_value: numeric });
+const snapshotRow = z.object({
+  snapshot_date: z.string(),
+  net_worth: numeric,
+  total_return: numeric,
+  portfolio_value: numeric,
+  cash_value: numeric,
+  bitcoin_value: numeric.nullable(),
+  pension_value: numeric.nullable(),
+});
 
 const PAGE = 1000;
 type Page = PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -192,7 +200,9 @@ export const listSnapshots = ({ supabase, workspace }: Session) =>
   fetchAll(snapshotRow, (from, to) =>
     supabase
       .from("portfolio_snapshots")
-      .select("snapshot_date, net_worth::text, portfolio_value::text")
+      .select(
+        "snapshot_date, net_worth::text, total_return::text, portfolio_value::text, cash_value::text, bitcoin_value::text, pension_value::text",
+      )
       .eq("workspace_id", workspace.id)
       .order("snapshot_date")
       .range(from, to),

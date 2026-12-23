@@ -1,142 +1,155 @@
 "use client";
 
-import { useState } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { filterByPeriod, PERIODS, type Period } from "@/lib/finance/period";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { PERIODS } from "@/lib/finance/period";
 import { formatAxis, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { usePeriod, type HistoryPoint } from "./period";
 
-export interface GrowthPoint {
-  date: string;
-  value: number;
-}
+const SERIES = [
+  { key: "netWorth", label: "Grynasis turtas", color: "var(--series-main)" },
+  { key: "withoutReturn", label: "Be investicijų rezultato", color: "var(--series-reference)" },
+] as const;
 
 const toTime = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const toIso = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-export function GrowthChart({ points, today, currency }: { points: GrowthPoint[]; today: string; currency: string }) {
-  const [period, setPeriod] = useState<Period>("1Y");
-  const visible = filterByPeriod(points, period, today);
-  const first = visible[0];
-  const last = visible.at(-1);
-  const change = first && last ? last.value - first.value : 0;
+function Values({ point, currency }: { point: HistoryPoint; currency: string }) {
+  return SERIES.map((s) => (
+    <span key={s.key} className="flex items-center gap-2 text-muted-foreground">
+      <span aria-hidden className="h-[3px] w-3.5 rounded-full" style={{ background: s.color }} />
+      {s.label}
+      <strong className="font-semibold text-foreground tabular-nums">
+        {formatMoney(point[s.key], currency, { digits: 0 })}
+      </strong>
+    </span>
+  ));
+}
+
+export function GrowthChart() {
+  const { period, setPeriod, points, total, currency } = usePeriod();
+  const [first, last] = [points[0], points.at(-1)];
+  const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {visible.length > 1 && first ? (
-            <>
-              Pokytis nuo {first.date}:{" "}
-              <span className="font-medium text-foreground tabular-nums">{formatMoney(change, currency, { sign: true })}</span>
-              , įskaitant įmokas
-            </>
-          ) : (
-            "Turto augimas"
-          )}
-        </p>
-        <div role="group" aria-label="Laikotarpis" className="flex rounded-lg bg-muted p-1">
-          {PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={p === period}
-              onClick={() => setPeriod(p)}
-              className={cn(
-                "h-9 min-w-11 rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                p === period ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {visible.length > 1 ? (
+      {first && last && points.length > 1 ? (
         <>
-          <div className="mt-4 h-56 sm:h-72" role="img" aria-label={`Grynojo turto grafikas nuo ${first!.date} iki ${last!.date}`}>
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <Values point={last} currency={currency} />
+          </div>
+          <div
+            className="mt-4 h-56 sm:h-64"
+            role="img"
+            aria-label={`Grynasis turtas ir jo vertė be investicijų rezultato nuo ${first.date} iki ${last.date}`}
+          >
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={visible.map((p) => ({ time: toTime(p.date), value: p.value }))}
-                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+              <LineChart
+                data={points.map((p) => ({ ...p, time: toTime(p.date) }))}
+                margin={{ top: 8, right: 0, bottom: 0, left: 6 }}
                 accessibilityLayer={false}
               >
-                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis
                   dataKey="time"
                   type="number"
                   scale="time"
                   domain={["dataMin", "dataMax"]}
                   tickFormatter={(time: number) => toIso(time).slice(2)}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={axisTick}
                   tickLine={false}
                   axisLine={false}
                   minTickGap={40}
+                  tickMargin={12}
+                  height={36}
                 />
                 <YAxis
+                  orientation="right"
                   domain={["auto", "auto"]}
                   width="auto"
                   tickFormatter={formatAxis}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={axisTick}
                   tickLine={false}
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
+                  cursor={{ stroke: "var(--foreground)", strokeWidth: 1 }}
                   content={({ active, payload }) => {
-                    const point = payload?.[0]?.payload as { time: number; value: number } | undefined;
+                    const point = payload?.[0]?.payload as HistoryPoint | undefined;
                     if (!active || !point) return null;
                     return (
-                      <div className="rounded-md border bg-popover px-3 py-2 text-sm">
-                        <p className="text-xs text-muted-foreground">{toIso(point.time)}</p>
-                        <p className="font-medium tabular-nums">{formatMoney(point.value, currency)}</p>
+                      <div className="space-y-1 rounded-md border bg-popover px-3 py-2 text-sm">
+                        <p className="text-muted-foreground">{point.date}</p>
+                        <Values point={point} currency={currency} />
                       </div>
                     );
                   }}
                 />
-                <Area
-                  dataKey="value"
-                  type="linear"
-                  stroke="var(--primary)"
-                  strokeWidth={2}
-                  fill="var(--primary)"
-                  fillOpacity={0.1}
-                  baseValue="dataMin"
-                  dot={visible.length <= 12 ? { r: 3, fill: "var(--primary)", strokeWidth: 0, fillOpacity: 1 } : false}
-                  activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
+                {SERIES.toReversed().map((s) => (
+                  <Line
+                    key={s.key}
+                    dataKey={s.key}
+                    type="linear"
+                    stroke={s.color}
+                    strokeWidth={2}
+                    dot={points.length <= 12 ? { r: 3, fill: s.color, strokeWidth: 0 } : false}
+                    activeDot={{ r: 5, stroke: "var(--background)", strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
             </ResponsiveContainer>
           </div>
-          <details className="mt-3 text-sm">
-            <summary className="inline-block py-1 text-muted-foreground underline underline-offset-4">Rodyti lentelę</summary>
-            <div className="mt-2 max-h-64 overflow-y-auto">
-              <table className="w-full tabular-nums">
-                <thead className="sr-only">
-                  <tr><th>Data</th><th>Grynasis turtas</th></tr>
-                </thead>
-                <tbody>
-                  {visible.toReversed().map((p) => (
-                    <tr key={p.date} className="border-b last:border-0">
-                      <td className="py-1.5">{p.date}</td>
-                      <td className="py-1.5 text-right">{formatMoney(p.value, currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
         </>
       ) : (
-        <div className="mt-4 grid h-40 place-items-center rounded-lg bg-muted px-6 text-center text-sm text-muted-foreground">
-          <p>
-            {points.length > 1
-              ? "Šiuo laikotarpiu yra tik vienas įrašas. Pasirinkite ilgesnį."
-              : "Turto vertė įrašoma kasdien, kai atidarote šį puslapį. Grafikas atsiras nuo antros dienos."}
-          </p>
-        </div>
+        <p className="grid h-40 place-items-center rounded-lg bg-muted px-6 text-center text-sm">
+          {total > 1
+            ? "Šiuo laikotarpiu yra tik vienas įrašas. Pasirinkite ilgesnį."
+            : "Turto vertė įrašoma kasdien, kai atidarote šį puslapį. Grafikas atsiras nuo antros dienos."}
+        </p>
+      )}
+
+      <div role="group" aria-label="Laikotarpis" className="mt-4 flex gap-1.5">
+        {PERIODS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={p === period}
+            onClick={() => setPeriod(p)}
+            className={cn(
+              "h-11 flex-1 rounded-full text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              p === period ? "bg-foreground text-background" : "bg-muted hover:bg-accent",
+            )}
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+
+      {points.length > 1 && (
+        <details className="mt-3 text-sm">
+          <summary className="inline-block py-1 text-muted-foreground underline underline-offset-4">Rodyti lentelę</summary>
+          <div className="mt-2 max-h-64 overflow-y-auto">
+            <table className="w-full tabular-nums">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="text-left font-normal">Data</th>
+                  {SERIES.map((s) => <th key={s.key} className="pl-3 text-right font-normal">{s.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {points.toReversed().map((p) => (
+                  <tr key={p.date} className="border-t">
+                    <td className="py-1.5">{p.date}</td>
+                    {SERIES.map((s) => (
+                      <td key={s.key} className="py-1.5 pl-3 text-right">{formatMoney(p[s.key], currency)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
     </div>
   );

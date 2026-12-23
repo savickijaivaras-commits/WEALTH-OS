@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Prisijungimas</h1>
       {error === "link" && (
-        <p role="alert" className="mb-5 rounded-lg bg-warning-surface p-4 text-sm text-warning-foreground">
+        <p role="alert" className="mb-5 rounded-lg border border-primary/60 bg-primary/15 p-4 text-sm">
           Nuoroda nebegalioja arba atidaryta kitoje naršyklėje. Pabandykite prisijungti arba užsisakykite naują.
         </p>
       )}

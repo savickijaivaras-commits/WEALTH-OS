@@ -2,8 +2,8 @@ import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 export const Warning = ({ children }: { children: ReactNode }) => (
-  <div role="status" className="flex gap-3 rounded-lg bg-warning-surface p-4 text-sm text-warning-foreground">
-    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+  <div role="status" className="flex gap-3 rounded-lg border border-primary/60 bg-primary/15 p-4 text-sm">
+    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-active" aria-hidden />
     <div className="space-y-1">{children}</div>
   </div>
 );

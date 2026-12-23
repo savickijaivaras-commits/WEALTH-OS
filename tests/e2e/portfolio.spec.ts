@@ -50,13 +50,16 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   await page.goto("/dashboard");
   const stat = async (label: string) => plain(await page.getByTestId(`stat-${label}`).innerText());
   // Pinigai: 10000 − 1002 − 4000 − 1500 + 599 + 17 = 4114 EUR ir −400 USD × 0,9 = 3754
-  await expect.poll(() => stat("Pinigai")).toContain("3 754,00 €");
+  await expect.poll(() => stat("Pinigų likučiai")).toContain("3 754,00 €");
   // VWCE 650 + BTC 4500 + PF 1600 + AAPL 360 = 7110
   expect(await stat("Investicijų vertė")).toContain("7 110,00 €");
   // 501 + 4000 + 1500 + 360 = 6361
-  expect(await stat("Investuotas kapitalas")).toContain("6 361,00 €");
+  const profit = plain(await page.getByTestId("total-return").innerText());
+  expect(profit).toMatch(/Investuotas kapitalas\s+6 361,00 €/);
   // Nerealizuotas 749 + realizuotas 98 + dividendai 17 = 864
-  expect(await stat("Bendras pelnas")).toContain("+864,00 €");
+  expect(profit).toMatch(/Bendras pelnas\s+\+864,00 €/);
+  expect(profit).toMatch(/Nerealizuotas pelnas\s+\+749,00 €/);
+  expect(profit).toMatch(/Realizuotas pelnas\s+\+98,00 €/);
   expect(plain(await page.getByTestId("net-worth").innerText())).toBe("10 864,00 €");
   expect(await stat("Bitcoin")).toContain("4 500,00 €");
   expect(await stat("Pensijų fondai")).toContain("1 600,00 €");
@@ -71,8 +74,8 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   const owner = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
   expect((await owner.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
   await expect
-    .poll(async () => (await owner.from("portfolio_snapshots").select("net_worth::text")).data)
-    .toEqual([{ net_worth: "10864.00000000" }]);
+    .poll(async () => (await owner.from("portfolio_snapshots").select("net_worth::text, bitcoin_value::text, pension_value::text")).data)
+    .toEqual([{ net_worth: "10864.00000000", bitcoin_value: "4500.00000000", pension_value: "1600.00000000" }]);
 
   // Kitas vartotojas nieko nemato nei programoje, nei tiesiai per API.
   const context = await browser.newContext();

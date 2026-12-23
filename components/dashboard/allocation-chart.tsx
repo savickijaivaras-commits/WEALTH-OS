@@ -1,19 +1,19 @@
 "use client";
 
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { useState } from "react";
 import type { AllocationKey } from "@/lib/finance";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { ALLOCATION_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 
-/** Spalva priklauso nuo turto rūšies, o ne nuo jos dydžio, todėl laikui bėgant nesikeičia. */
-const COLORS: Record<AllocationKey, string> = {
-  STOCK: "var(--series-stock)",
-  BITCOIN: "var(--series-bitcoin)",
-  ETF: "var(--series-etf)",
-  CRYPTO: "var(--series-crypto)",
-  PENSION_FUND: "var(--series-pension)",
-  CASH: "var(--series-cash)",
-  OTHER: "var(--series-other)",
+const SHORT_LABELS: Record<AllocationKey, string> = {
+  STOCK: "Akcijos",
+  BITCOIN: "Bitcoin",
+  ETF: "ETF",
+  CRYPTO: "Kripto",
+  PENSION_FUND: "Pensija",
+  CASH: "Pinigai",
+  OTHER: "Kita",
 };
 
 export interface Slice {
@@ -22,64 +22,50 @@ export interface Slice {
   percent: number;
 }
 
+/** Stulpelio aukštis – dalis nuo didžiausios. Pasirinktos rūšies suma rodoma viršuje. */
 export function AllocationChart({ slices, currency }: { slices: Slice[]; currency: string }) {
+  const largest = slices.reduce((a, b) => (b.value > a.value ? b : a));
+  const [selectedKey, setSelectedKey] = useState(largest.key);
+  const selected = slices.find((s) => s.key === selectedKey) ?? largest;
+
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row lg:flex-col 2xl:flex-row">
-      <div className="size-44 shrink-0" aria-hidden>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart accessibilityLayer={false}>
-            <Pie
-              data={slices}
-              dataKey="value"
-              nameKey="key"
-              innerRadius="66%"
-              outerRadius="100%"
-              startAngle={90}
-              endAngle={-270}
-              stroke="var(--card)"
-              strokeWidth={slices.length > 1 ? 2 : 0}
-              isAnimationActive={false}
-            >
-              {slices.map((s) => (
-                <Cell key={s.key} fill={COLORS[s.key]} />
-              ))}
-            </Pie>
-            <Tooltip
-              content={({ active, payload }) => {
-                const slice = payload?.[0]?.payload as Slice | undefined;
-                if (!active || !slice) return null;
-                return (
-                  <div className="rounded-md border bg-popover px-3 py-2 text-sm">
-                    <p>{ALLOCATION_LABELS[slice.key]}</p>
-                    <p className="font-medium tabular-nums">{formatPercent(slice.percent)}</p>
-                  </div>
-                );
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+    <div className="flex flex-1 flex-col">
+      <div aria-live="polite">
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMoney(selected.value, currency)}</p>
+        <p className="text-sm text-muted-foreground">
+          {ALLOCATION_LABELS[selected.key]}, {formatPercent(selected.percent)} viso turto
+        </p>
       </div>
-      <table className="w-full text-sm">
-        <thead className="sr-only">
-          <tr><th>Turto rūšis</th><th>Vertė</th><th>Dalis</th></tr>
-        </thead>
-        <tbody>
-          {slices.map((s) => (
-            <tr key={s.key} className="border-b last:border-0">
-              <td className="py-2 pr-2">
-                <span className="flex items-center gap-2">
-                  <span className="size-2.5 shrink-0 rounded-sm" style={{ background: COLORS[s.key] }} aria-hidden />
-                  {ALLOCATION_LABELS[s.key]}
-                </span>
-              </td>
-              <td className="py-2 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                {formatMoney(s.value, currency, { digits: 0 })}
-              </td>
-              <td className="w-16 py-2 text-right font-medium whitespace-nowrap tabular-nums">{formatPercent(s.percent)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-5 flex min-h-60 flex-1">
+        {slices.map((s) => {
+          const isSelected = s === selected;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`${ALLOCATION_LABELS[s.key]}: ${formatMoney(s.value, currency)}, ${formatPercent(s.percent)}`}
+              onClick={() => setSelectedKey(s.key)}
+              className={cn(
+                "flex min-w-0 flex-1 flex-col items-center gap-2 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                !isSelected && "text-muted-foreground",
+              )}
+            >
+              <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{Math.round(s.percent)} %</span>
+              <span aria-hidden className="relative w-[22px] flex-1 overflow-hidden rounded-[5px] bg-[var(--bar-track)]">
+                <span
+                  className="absolute inset-x-0 bottom-0 rounded-[5px]"
+                  style={{
+                    height: `${(s.value / largest.value) * 100}%`,
+                    background: isSelected ? "var(--series-main)" : "var(--bar)",
+                  }}
+                />
+              </span>
+              <span className="text-xs whitespace-nowrap">{SHORT_LABELS[s.key]}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

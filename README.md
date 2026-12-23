@@ -4,25 +4,36 @@ Asmeninio turto ir investicijų apskaita: akcijos, ETF, Bitcoin, kitos kriptoval
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui principu sukurti komponentai, Supabase (PostgreSQL, Auth, SSR), Recharts, Zod, React Hook Form, decimal.js, Vitest, Playwright.
 
-## Paleidimas su Supabase projektu
-
-Reikia Node.js 22.12 ar naujesnės versijos.
+## Paleidimas internete (Supabase ir Vercel)
 
 1. Sukurkite projektą [supabase.com](https://supabase.com).
-2. `npm install`, tada `cp .env.example .env.local` ir įrašykite projekto URL bei **publishable** raktą (Project Settings → API Keys). Secret / service_role rakto programai nereikia.
-3. Pritaikykite migracijas:
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <projekto-id>
-   npm run db:push
-   ```
-4. Supabase → Authentication → URL Configuration:
-   - Site URL: programos adresas (lokaliai `http://localhost:3000`)
-   - Redirect URLs: `<adresas>/auth/callback` ir `<adresas>/auth/callback?next=/update-password`
-5. Supabase → Authentication → Email: nustatykite bent 10 simbolių slaptažodį ir palikite įjungtą el. pašto patvirtinimą. Viešam naudojimui prijunkite savo SMTP: numatytasis Supabase paštas skirtas tik bandymams.
-6. `npm run dev`
+2. Supabase → SQL Editor → New query: įklijuokite visą `supabase/setup.sql` ir spauskite Run. Rezultate turi būti „WEALTH OS duomenų bazė paruošta“. Failas skirtas tik naujam projektui; paleistas antrą kartą nieko nekeičia.
+3. [Vercel](https://vercel.com) importuokite GitHub repozitoriją ir prieš diegdami nurodykite aplinkos kintamuosius:
+   - `NEXT_PUBLIC_SUPABASE_URL` – projekto URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` – **publishable** raktas (Project Settings → API Keys). Secret / service_role rakto programai nereikia.
+   - `NEXT_PUBLIC_SITE_URL` – programos adresas, jei naudojate savo domeną. Kitu atveju imamas Vercel projekto adresas.
 
-Talpinant internete (pvz., Vercel) tie patys kintamieji nurodomi platformos nustatymuose, o `NEXT_PUBLIC_SITE_URL` – tikrasis adresas.
+   Pakeitus kintamuosius reikia įdiegti iš naujo (Redeploy).
+4. Supabase → Authentication → URL Configuration:
+   - Site URL: programos adresas
+   - Redirect URLs: `<adresas>/auth/callback` ir `<adresas>/auth/callback?next=/update-password`
+5. Supabase → Authentication → Email: nustatykite bent 10 simbolių slaptažodį ir palikite įjungtą el. pašto patvirtinimą. Numatytasis Supabase paštas siunčia tik projekto komandos nariams ir labai ribotai, todėl kitiems vartotojams prijunkite savo SMTP.
+
+### Vėlesni duomenų bazės pakeitimai
+
+`setup.sql` įrašo migracijas į Supabase istoriją, todėl naujas galima taikyti per CLI, senos nekartojamos:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <projekto-id>
+npm run db:push
+```
+
+Pridėję migraciją paleiskite `npm run db:setup-file`, kad `setup.sql` liktų sinchroniškas.
+
+## Paleidimas kompiuteryje
+
+Reikia Node.js 22.12 ar naujesnės versijos: `npm install`, `cp .env.example .env.local`, įrašykite raktus, `npm run dev`. Prie Redirect URLs pridėkite tuos pačius adresus su `http://localhost:3000`.
 
 ## Paleidimas be debesies
 
@@ -49,6 +60,7 @@ lib/validations       Zod schemos, bendros formai ir serveriui
 lib/csv               CSV nagrinėjimas
 lib/market-data       MarketDataProvider sąsaja
 supabase/migrations   lentelės, taisyklės, RLS
+supabase/setup.sql    visos migracijos viename faile (sugeneruota)
 tests/                unit, db, e2e
 ```
 

@@ -54,6 +54,8 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   // VWCE 650 + BTC 4500 + PF 1600 + AAPL 360 = 7110
   expect(await stat("Investicijų vertė")).toContain("7 110,00 €");
   // 501 + 4000 + 1500 + 360 = 6361
+  // Kol puslapis siunčiamas dalimis, turinys jau yra DOM, bet nematomas, ir innerText neturi eilučių.
+  await expect(page.getByTestId("total-return")).toBeVisible();
   const profit = plain(await page.getByTestId("total-return").innerText());
   expect(profit).toMatch(/Investuotas kapitalas\s+6 361,00 €/);
   // Nerealizuotas 749 + realizuotas 98 + dividendai 17 = 864

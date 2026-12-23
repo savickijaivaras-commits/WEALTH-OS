@@ -17,7 +17,7 @@ export default function SetupPage() {
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm">
         <li>Supabase projekte atidarykite Project Settings → API Keys.</li>
         <li>Nukopijuokite projekto URL ir publishable raktą į <code>.env.local</code> arba talpinimo platformos nustatymus.</li>
-        <li>Pritaikykite migracijas komanda <code>npx supabase db push</code>.</li>
+        <li>Supabase SQL Editor lange paleiskite failą <code>supabase/setup.sql</code>.</li>
         <li>Paleiskite programą iš naujo. Išsamiau – README.md.</li>
       </ol>
     </main>

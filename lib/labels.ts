@@ -1,0 +1,73 @@
+import type { AllocationKey, AssetType, TransactionType } from "@/lib/finance";
+
+export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "PLN", "SEK", "NOK", "DKK", "CAD", "AUD", "JPY"] as const;
+
+export const ACCOUNT_TYPES = ["BROKERAGE", "BANK", "CRYPTO", "PENSION", "CASH", "OTHER"] as const;
+export const OTHER_ASSET_CATEGORIES = ["REAL_ESTATE", "VEHICLE", "PRECIOUS_METAL", "BUSINESS", "LOAN_GIVEN", "OTHER"] as const;
+export const LIABILITY_CATEGORIES = ["MORTGAGE", "LOAN", "CREDIT_CARD", "OTHER"] as const;
+export const PENSION_PILLARS = ["II", "III", "OTHER"] as const;
+
+export const TRANSACTION_LABELS: Record<TransactionType, string> = {
+  BUY: "Pirkimas",
+  SELL: "Pardavimas",
+  DEPOSIT: "Įmoka",
+  WITHDRAWAL: "Išėmimas",
+  DIVIDEND: "Dividendai",
+  FEE: "Mokestis",
+  ADJUSTMENT: "Korekcija",
+};
+
+export const ASSET_LABELS: Record<AssetType, string> = {
+  STOCK: "Akcijos",
+  ETF: "ETF",
+  BITCOIN: "Bitcoin",
+  CRYPTO: "Kitos kriptovaliutos",
+  PENSION_FUND: "Pensijų fondai",
+};
+
+export const ALLOCATION_LABELS: Record<AllocationKey, string> = {
+  ...ASSET_LABELS,
+  CASH: "Pinigai",
+  OTHER: "Kitas turtas",
+};
+
+export const ACCOUNT_LABELS: Record<(typeof ACCOUNT_TYPES)[number], string> = {
+  BROKERAGE: "Brokeris",
+  BANK: "Bankas",
+  CRYPTO: "Kriptovaliutų birža ar piniginė",
+  PENSION: "Pensijų kaupimas",
+  CASH: "Grynieji",
+  OTHER: "Kita",
+};
+
+export const OTHER_ASSET_LABELS: Record<(typeof OTHER_ASSET_CATEGORIES)[number], string> = {
+  REAL_ESTATE: "Nekilnojamasis turtas",
+  VEHICLE: "Transportas",
+  PRECIOUS_METAL: "Taurieji metalai",
+  BUSINESS: "Verslo dalis",
+  LOAN_GIVEN: "Suteikta paskola",
+  OTHER: "Kita",
+};
+
+export const LIABILITY_LABELS: Record<(typeof LIABILITY_CATEGORIES)[number], string> = {
+  MORTGAGE: "Būsto paskola",
+  LOAN: "Paskola",
+  CREDIT_CARD: "Kredito kortelė",
+  OTHER: "Kita",
+};
+
+export const PILLAR_LABELS: Record<(typeof PENSION_PILLARS)[number], string> = {
+  II: "II pakopa",
+  III: "III pakopa",
+  OTHER: "Kita",
+};
+
+export const PRICE_SOURCE_LABELS: Record<string, string> = {
+  MANUAL: "Įvesta rankiniu būdu",
+  TRADE: "Paskutinio sandorio kaina",
+};
+
+export const toOptions = <K extends string>(labels: Record<K, string>) =>
+  (Object.entries(labels) as [K, string][]).map(([value, label]) => ({ value, label }));
+
+export const currencyOptions = CURRENCIES.map((value) => ({ value, label: value }));

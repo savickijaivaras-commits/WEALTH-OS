@@ -36,6 +36,18 @@ export function monthEnds(start: string, end: string): string[] {
 /** Akcijų padalijimas keičia kiekį be sumos, todėl kainos prieš jį ir po jo nepalyginamos. */
 const isSplit = (t: FinanceTransaction) => t.type === "ADJUSTMENT" && t.assetId !== null && dec(t.amount).isZero() && !dec(t.quantity).isZero();
 
+/**
+ * Kursai, tinkami istorijai. Importuojant įrašyti kursai (TRANSACTION) gali būti likę iš senų failų ir apytiksliai,
+ * todėl iš jų imami tik ataskaitos pabaigos kursai. Sandorių kursai imami iš pačių operacijų.
+ */
+export function trustedRates<T extends { date: string; source: string }>(
+  rates: readonly T[],
+  prices: readonly { date: string; source: string }[],
+): T[] {
+  const statementEnds = new Set(prices.filter((p) => p.source === "IBKR").map((p) => p.date));
+  return rates.filter((r) => r.source !== "TRANSACTION" || statementEnds.has(r.date));
+}
+
 type HistoryInput = Omit<PortfolioInput, "quotes" | "rates" | "cashBalances"> & {
   cashBalances: PortfolioInput["cashBalances"];
   /** Įrašytos kainos, pvz., iš brokerio ataskaitų. */

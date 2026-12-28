@@ -13,7 +13,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui princip
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` – **publishable** raktas (Project Settings → API Keys). Secret / service_role rakto programai nereikia.
    - `NEXT_PUBLIC_SITE_URL` – programos adresas, jei naudojate savo domeną. Kitu atveju imamas Vercel projekto adresas.
 
-   Pakeitus kintamuosius reikia įdiegti iš naujo (Redeploy).
+   Pakeitus kintamuosius reikia įdiegti iš naujo: spauskite Redeploy arba įkelkite naują pakeitimą į `main`.
 4. Supabase → Authentication → URL Configuration:
    - Site URL: programos adresas
    - Redirect URLs: `<adresas>/auth/callback` ir `<adresas>/auth/callback?next=/update-password`

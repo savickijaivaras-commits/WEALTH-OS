@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { addDays, isIsoDate, todayIso } from "@/lib/dates";
-import { getMarketDataStatus } from "@/lib/market-data/registry";
-import type { MarketDataProvider } from "@/lib/market-data/provider";
 import { transactionSchema } from "@/lib/validations/finance";
 
 const base = {
@@ -48,17 +46,5 @@ describe("datos", () => {
   it("atpažįsta neegzistuojančias datas", () => {
     expect(isIsoDate("2026-02-29")).toBe(false);
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
-  });
-});
-
-describe("kainų tiekėjo būsena", () => {
-  const provider = (configured: boolean): MarketDataProvider => ({
-    id: "x", label: "X", isConfigured: () => configured, getQuotes: async () => [],
-  });
-  it("skiria neprijungtą, blogai sukonfigūruotą ir paruoštą tiekėją", () => {
-    expect(getMarketDataStatus("").state).toBe("MANUAL");
-    expect(getMarketDataStatus("x").state).toBe("MISCONFIGURED");
-    expect(getMarketDataStatus("x", [provider(false)]).state).toBe("MISCONFIGURED");
-    expect(getMarketDataStatus("x", [provider(true)]).state).toBe("READY");
   });
 });

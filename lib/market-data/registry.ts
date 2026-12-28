@@ -1,24 +1,55 @@
-import type { MarketDataProvider } from "./provider";
+import type { AssetType } from "@/lib/finance";
+import { createCoinGecko } from "./coingecko";
+import { createEodhd } from "./eodhd";
+import type { FetchText, MarketDataProvider } from "./provider";
 
-/** V1 automatinio tiekėjo nėra. Naują tiekėją pridėkite į šį sąrašą. */
-const providers: readonly MarketDataProvider[] = [];
+/** Naują tiekėją pridėkite į šį sąrašą. Vienam turto tipui naudojamas pirmas tinkamas tiekėjas. */
+export const createProviders = (fetchText: FetchText): MarketDataProvider[] => [
+  createCoinGecko(fetchText),
+  createEodhd(fetchText),
+];
 
-export type MarketDataStatus =
-  | { state: "MANUAL"; message: string }
-  | { state: "MISCONFIGURED"; message: string }
-  | { state: "READY"; provider: MarketDataProvider; message: string };
+export interface SourceStatus {
+  name: string;
+  online: boolean;
+  detail: string;
+}
 
-export function getMarketDataStatus(
-  selected: string | undefined = process.env.MARKET_DATA_PROVIDER,
-  available: readonly MarketDataProvider[] = providers,
-): MarketDataStatus {
-  if (!selected) {
-    return { state: "MANUAL", message: "Automatinis atnaujinimas neprijungtas. Kainas įvedate rankiniu būdu." };
+export interface MarketDataStatus {
+  /** false – automatinis atnaujinimas išjungtas nustatymu MARKET_DATA_PROVIDER=manual. */
+  enabled: boolean;
+  message: string;
+  sources: SourceStatus[];
+}
+
+export const isMarketDataEnabled = () => process.env.MARKET_DATA_PROVIDER !== "manual";
+
+const GROUPS: { name: string; type: AssetType }[] = [
+  { name: "Bitcoin ir kitos kriptovaliutos", type: "CRYPTO" },
+  { name: "Akcijos ir ETF", type: "STOCK" },
+  { name: "Pensijų fondai", type: "PENSION_FUND" },
+];
+
+export function getMarketDataStatus(enabled = isMarketDataEnabled()): MarketDataStatus {
+  if (!enabled) {
+    return { enabled, message: "Automatinis atnaujinimas išjungtas. Kainas įvedate rankiniu būdu.", sources: [] };
   }
-  const provider = available.find((p) => p.id === selected);
-  if (!provider) return { state: "MISCONFIGURED", message: `Kainų tiekėjas „${selected}“ neįdiegtas.` };
-  if (!provider.isConfigured()) {
-    return { state: "MISCONFIGURED", message: `${provider.label}: trūksta API rakto.` };
-  }
-  return { state: "READY", provider, message: `Prijungtas tiekėjas: ${provider.label}.` };
+  const providers = createProviders(async () => "");
+  const sources = GROUPS.map(({ name, type }): SourceStatus => {
+    const provider = providers.find((p) => p.types.includes(type));
+    if (!provider) return { name, online: false, detail: "Įvedama ranka" };
+    if (!provider.isConfigured()) return { name, online: false, detail: `Reikia ${provider.label} rakto, kol kas ranka` };
+    return { name, online: true, detail: `Internetu, ${provider.label}` };
+  });
+  sources.push({ name: "Valiutų kursai", online: true, detail: "Internetu, Europos Centrinis Bankas" });
+
+  const names = (online: boolean) =>
+    sources.filter((s) => s.online === online).map((s) => s.name.toLowerCase().replace("bitcoin", "Bitcoin").replace("etf", "ETF"));
+  const manual = names(false);
+  return {
+    enabled,
+    sources,
+    message:
+      `Internetu atnaujinama: ${names(true).join(", ")}.` + (manual.length > 0 ? ` Ranka: ${manual.join(", ")}.` : ""),
+  };
 }

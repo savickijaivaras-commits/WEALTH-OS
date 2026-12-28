@@ -16,6 +16,8 @@ import { AllocationChart } from "@/components/dashboard/allocation-chart";
 import { Change } from "@/components/dashboard/change";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
 import { NetWorthChange, PeriodProvider, type HistoryPoint } from "@/components/dashboard/period";
+import { CoinGeckoCredit } from "@/components/dashboard/coingecko-credit";
+import { PriceRefresh } from "@/components/dashboard/price-refresh";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ValuationWarning } from "@/components/dashboard/valuation-warning";
 import { TransactionDialog } from "@/components/forms/transaction-dialog";
@@ -169,7 +171,11 @@ export default async function DashboardPage() {
                 baseCurrency={currency}
               />
             )}
-            <Button asChild variant="outline"><Link href="/prices">Atnaujinti kainas</Link></Button>
+            {marketData.enabled ? (
+              <PriceRefresh />
+            ) : (
+              <Button asChild variant="outline"><Link href="/prices">Atnaujinti kainas</Link></Button>
+            )}
           </div>
         </header>
 
@@ -269,6 +275,7 @@ export default async function DashboardPage() {
           <Row label="Vertinama sandorio kaina">{tradePriced} iš {open.length}</Row>
           <Row label="Be kainos">{open.length - quoted.length} iš {open.length}</Row>
         </dl>
+        {marketData.enabled && <CoinGeckoCredit />}
       </Card>
     </div>
   );

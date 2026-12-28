@@ -62,10 +62,21 @@ export const PILLAR_LABELS: Record<(typeof PENSION_PILLARS)[number], string> = {
   OTHER: "Kita",
 };
 
-export const PRICE_SOURCE_LABELS: Record<string, string> = {
+const PRICE_SOURCE_LABELS: Record<string, string> = {
   MANUAL: "Įvesta rankiniu būdu",
   TRADE: "Paskutinio sandorio kaina",
+  COINGECKO: "CoinGecko",
+  EODHD: "EODHD",
+  ECB: "ECB",
+  TRANSACTION: "Iš operacijos",
 };
+
+/** Šaltinis saugomas kaip „TIEKĖJAS“ arba „TIEKĖJAS:ką rado“, pvz., „COINGECKO:ethereum“. */
+export function priceSourceLabel(source: string): string {
+  const [id = "", reference] = source.split(":", 2);
+  const label = PRICE_SOURCE_LABELS[id] ?? id;
+  return reference ? `${label} (${reference})` : label;
+}
 
 export const toOptions = <K extends string>(labels: Record<K, string>) =>
   (Object.entries(labels) as [K, string][]).map(([value, label]) => ({ value, label }));

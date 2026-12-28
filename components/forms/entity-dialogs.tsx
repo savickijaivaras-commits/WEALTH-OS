@@ -28,6 +28,7 @@ import {
   otherAssetSchema,
   priceSchema,
 } from "@/lib/validations/finance";
+import { AssetSuggestions } from "./asset-suggestions";
 import type { Option } from "./field";
 import { RecordDialog, type TriggerProps } from "./record-dialog";
 import type { FormValues } from "./record-form";
@@ -88,11 +89,16 @@ export function AssetDialog({ record, currency = "EUR", ...trigger }: EntityProp
       fields={[
         { name: "type", label: "Tipas", kind: "select", options: toOptions(ASSET_LABELS), className: half },
         currencyField,
-        { name: "symbol", label: "Simbolis", hint: "Pvz., VWCE, AAPL, ETH arba savo sugalvotas fondo trumpinys" },
+        {
+          name: "symbol",
+          label: "Simbolis",
+          hint: "Pvz., VWCE, AAPL, ETH arba savo sugalvotas fondo trumpinys",
+          after: (values, set) => record ? null : <AssetSuggestions values={values} set={set} />,
+        },
         { name: "name", label: "Pavadinimas" },
         { name: "pillar", label: "Pakopa", kind: "select", options: toOptions(PILLAR_LABELS), className: half, when: isPension },
         { name: "manager", label: "Pensijų bendrovė", className: half, when: isPension },
-        { name: "isin", label: "ISIN (nebūtina)", when: (v) => v.type !== "BITCOIN" && v.type !== "CRYPTO" },
+        { name: "isin", label: "ISIN (akcijų ir ETF kainoms gauti internetu)", when: (v) => v.type !== "BITCOIN" && v.type !== "CRYPTO" },
       ]}
     />
   );

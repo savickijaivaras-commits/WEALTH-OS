@@ -6,7 +6,7 @@ import { deleteAsset } from "@/lib/actions/records";
 import type { Asset } from "@/lib/data/queries";
 import type { PositionView } from "@/lib/finance";
 import { formatMoney, formatPrice, formatQuantity } from "@/lib/format";
-import { ASSET_LABELS, PILLAR_LABELS, PRICE_SOURCE_LABELS } from "@/lib/labels";
+import { ASSET_LABELS, PILLAR_LABELS, priceSourceLabel } from "@/lib/labels";
 
 function Figure({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -58,7 +58,7 @@ export function PositionsList({
                   <Figure label="Vidutinė savikaina">{isOpen ? formatPrice(p.averageCost.toString(), currency) : "–"}</Figure>
                   <Figure label={isOpen && p.quote ? `Kaina, ${p.quote.date}` : "Kaina"}>
                     {p.quote ? (
-                      <span title={PRICE_SOURCE_LABELS[p.quote.source] ?? p.quote.source}>
+                      <span title={priceSourceLabel(p.quote.source)}>
                         {formatPrice(p.quote.price.toString(), p.quote.currency)}
                         {p.quote.source === "TRADE" && <span className="block text-xs text-muted-foreground">sandorio kaina</span>}
                       </span>

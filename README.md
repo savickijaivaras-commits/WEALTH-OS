@@ -58,13 +58,30 @@ lib/actions           serverio veiksmai (visi rašymai)
 lib/data              duomenų skaitymas
 lib/validations       Zod schemos, bendros formai ir serveriui
 lib/csv               CSV nagrinėjimas
-lib/market-data       MarketDataProvider sąsaja
+lib/market-data       MarketDataProvider sąsaja ir tiekėjai: CoinGecko, EODHD, ECB kursai
 supabase/migrations   lentelės, taisyklės, RLS
 supabase/setup.sql    visos migracijos viename faile (sugeneruota)
 tests/                unit, db, e2e
 ```
 
 Dizainas „Stiklas“ (tamsus fonas, permatomos kortelės, oranžinis akcentas): spalvos, šriftas, apvalinimai ir stiklo efektas aprašyti `app/globals.css`.
+
+## Automatinės kainos
+
+| Kas | Šaltinis | Raktas | Kaip dažnai |
+|---|---|---|---|
+| Bitcoin, kitos kriptovaliutos | CoinGecko | nebūtinas (`COINGECKO_API_KEY`) | kas 5 min. |
+| Valiutų kursai | Europos Centrinis Bankas | nereikia | darbo dienomis |
+| Akcijos, ETF | EODHD, uždarymo kaina | `EODHD_API_KEY` | kartą per dieną |
+| Pensijų fondai | ranka | | |
+
+Kainos atnaujinamos atidarius apžvalgą ar kainų puslapį, vėliau kas 5 minutes, kol jis matomas, ir mygtuku „Atnaujinti kainas“. Prie kainos rodomas šaltinis, tiksliai rastas instrumentas ir data. Tos pačios dienos rankinis įrašas neperrašomas, nerasta kaina nespėjama.
+
+Kriptovaliuta randama pagal simbolį; jei jį turi kelios monetos, imama didžiausia. Akcija ar ETF randama pagal ISIN ir valiutą, be ISIN – tik jei simbolis vienareikšmis. EODHD nemokamas planas leidžia 20 užklausų per dieną, viena jų skiriama vienam turtui. `MARKET_DATA_PROVIDER=manual` automatinį atnaujinimą išjungia.
+
+Pridedant turtą, iš tų pačių šaltinių pagal simbolį užpildomas pavadinimas, ISIN ir valiuta. Akcijoms ir ETF tam reikia EODHD rakto, o viena paieška taip pat sunaudoja vieną dienos užklausą.
+
+Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį į `lib/market-data/registry.ts`.
 
 ## Skaičiavimo taisyklės
 
@@ -82,7 +99,9 @@ Tai apskaitos, o ne mokesčių deklaravimo įrankis: mokesčiams gali galioti ki
 
 ## V1 ribos
 
-- Automatinių kainų nėra. Tiekėjas prijungiamas įgyvendinus `MarketDataProvider`, užregistravus jį `lib/market-data/registry.ts` ir pridėjus kainų atnaujinimo veiksmą.
+- Kainos atnaujinamos, kai programa atidaryta, o ne fone: Vercel suplanuota užduotis neturi vartotojo sesijos, todėl jai reikėtų slapto Supabase rakto.
+- Pensijų fondų vertės įvedamos ranka: patikimo bendro viešo šaltinio nėra.
+- Kaina saugoma 8 ženklų po kablelio tikslumu, todėl itin pigių kriptovaliutų vertė šiek tiek suapvalinama.
 - Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Atgaline data įvestos operacijos senų taškų nekeičia.
 - Valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).
 - `workspace_members` ir OWNER / EDITOR / VIEWER teisės veikia duomenų bazėje, bet kvietimų ekrano nėra.

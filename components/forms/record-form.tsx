@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -11,6 +11,8 @@ import type { ActionResult } from "@/types/action";
 import { Field, type FieldProps } from "./field";
 
 export type FormValues = Record<string, string | boolean>;
+
+export type SetValue = (name: string, value: string) => void;
 
 type Dynamic<T> = T | ((values: FormValues) => T);
 const resolve = <T extends string | undefined>(value: Dynamic<T>, values: FormValues): T =>
@@ -22,6 +24,8 @@ export interface FieldConfig extends Omit<FieldProps, "registration" | "error" |
   hint?: Dynamic<string | undefined>;
   /** Laukas rodomas tik tada, kai sąlyga tenkinama. */
   when?: (values: FormValues) => boolean;
+  /** Papildomas turinys po lauku, pvz., pasiūlymai pagal įvestą reikšmę. */
+  after?: (values: FormValues, set: SetValue) => ReactNode;
 }
 
 interface RecordFormProps {
@@ -35,7 +39,7 @@ interface RecordFormProps {
   replaceOnSuccess?: boolean;
   footer?: ReactNode;
   /** Leidžia nuo vieno lauko priklausantiems laukams parinkti reikšmes. */
-  onFieldChange?: (name: string, value: string, set: (name: string, value: string) => void) => void;
+  onFieldChange?: (name: string, value: string, set: SetValue) => void;
 }
 
 /** Bendra įrašo forma: React Hook Form + Zod naršyklėje, ta pati schema – serverio veiksme. */
@@ -82,19 +86,21 @@ export function RecordForm({
         {fields
           .filter((f) => !f.when || f.when(values))
           .map((f) => (
-            <Field
-              key={f.name}
-              kind={f.kind}
-              options={f.options}
-              autoComplete={f.autoComplete}
-              label={resolve(f.label, values)}
-              hint={resolve(f.hint, values)}
-              className={f.className ?? "col-span-2"}
-              error={errors[f.name]?.message as string | undefined}
-              registration={form.register(f.name, {
-                onChange: (event) => onFieldChange?.(f.name, String(event.target.value), form.setValue),
-              })}
-            />
+            <Fragment key={f.name}>
+              <Field
+                kind={f.kind}
+                options={f.options}
+                autoComplete={f.autoComplete}
+                label={resolve(f.label, values)}
+                hint={resolve(f.hint, values)}
+                className={f.className ?? "col-span-2"}
+                error={errors[f.name]?.message as string | undefined}
+                registration={form.register(f.name, {
+                  onChange: (event) => onFieldChange?.(f.name, String(event.target.value), form.setValue),
+                })}
+              />
+              {f.after?.(values, (name, value) => form.setValue(name, value, { shouldValidate: form.formState.isSubmitted }))}
+            </Fragment>
           ))}
       </div>
       {errors.root && (

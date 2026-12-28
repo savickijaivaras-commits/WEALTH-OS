@@ -23,5 +23,7 @@ export default defineConfig({
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
     timeout: 180_000,
+    // Testai lygina tikslias sumas, todėl tikros rinkos kainos juose išjungtos.
+    env: { MARKET_DATA_PROVIDER: "manual" },
   },
 });

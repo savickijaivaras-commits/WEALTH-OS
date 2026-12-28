@@ -39,7 +39,7 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   await expect(page.getByText(/BTC: 2026-04-01 parduota/)).toBeVisible();
 
   await page.goto("/prices");
-  await expect(page.getByTestId("market-data-status")).toHaveText(/Automatinis atnaujinimas neprijungtas/);
+  await expect(page.getByTestId("market-data-status")).toHaveText(/Automatinis atnaujinimas išjungtas/);
   for (const [asset, price] of [["VWCE – Vanguard FTSE All-World", "130"], ["BTC – Bitcoin", "90000"], ["PF3 – III pakopos fondas", "1,6"]]) {
     await page.getByRole("button", { name: "Kaina", exact: true }).click();
     await page.getByLabel("Turtas").selectOption({ label: asset! });
@@ -167,4 +167,36 @@ test("įrašų redagavimas ir trynimas, kitas turtas ir skolos", async ({ page }
   await page.getByRole("button", { name: /Ištrinti: Įmoka/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ištrinti" }).click();
   await expect(page.getByText("Operacijų dar nėra")).toBeVisible();
+});
+
+test("turto pavadinimas užpildomas pagal simbolį", async ({ page }) => {
+  await registerUser(page);
+  const spyl = { name: "SPDR S&P 500 UCITS ETF", isin: "IE000XZSV718" };
+  const replies: Record<string, object> = {
+    SPYL: { matches: [{ ...spyl, currency: "EUR", venue: "XETRA" }, { ...spyl, currency: "USD", venue: "LSE" }] },
+    XXXX: { matches: [], message: "Pagal šį simbolį nieko nerasta. Įveskite patys." },
+  };
+  await page.route("**/api/assets/search?*", (route) =>
+    route.fulfill({ json: replies[new URL(route.request().url()).searchParams.get("symbol")!] }),
+  );
+  await page.goto("/investments");
+  await page.getByRole("button", { name: "Turtas", exact: true }).click();
+  const name = page.getByLabel("Pavadinimas");
+
+  await page.getByLabel("Simbolis").fill("spyl");
+  await expect(name).toHaveValue(spyl.name);
+  await expect(page.getByLabel(/^ISIN/)).toHaveValue(spyl.isin);
+  await page.getByRole("button", { name: /LSE, USD/ }).click();
+  await expect(page.getByLabel("Valiuta")).toHaveValue("USD");
+
+  // Pakeitus simbolį ankstesni duomenys išvalomi, o vartotojo įrašytas pavadinimas lieka.
+  await page.getByLabel("Simbolis").fill("xxxx");
+  await expect(page.getByText("Pagal šį simbolį nieko nerasta")).toBeVisible();
+  await expect(name).toHaveValue("");
+  await name.fill("Mano fondas");
+  await page.getByLabel("Simbolis").fill("spyl");
+  await expect(page.getByRole("button", { name: /XETRA, EUR/ })).toBeVisible();
+  await expect(name).toHaveValue("Mano fondas");
+  await save(page);
+  await expect(page.getByTestId("position-SPYL")).toContainText("Mano fondas");
 });

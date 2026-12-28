@@ -261,5 +261,5 @@ export async function loadPortfolio(session: Session) {
     liabilities: liabilities.map((l) => ({ value: l.balance, currency: l.currency })),
   });
 
-  return { accounts, assets, transactions, rates, cashBalances, otherAssets, liabilities, summary };
+  return { accounts, assets, transactions, rates, cashBalances, otherAssets, liabilities, quotes, summary };
 }

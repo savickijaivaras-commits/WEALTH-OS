@@ -49,6 +49,7 @@ const transactionRow = z.object({
   tax: numeric,
   fx_rate: numeric,
   note: z.string().nullable(),
+  import_key: z.string().nullable(),
 });
 const priceRow = z.object({
   asset_id: z.string(),
@@ -134,7 +135,7 @@ export const listTransactions = ({ supabase, workspace }: Session) =>
     supabase
       .from("transactions")
       .select(
-        "id, seq, account_id, asset_id, type, trade_date, quantity::text, price::text, amount::text, currency, fee::text, tax::text, fx_rate::text, note",
+        "id, seq, account_id, asset_id, type, trade_date, quantity::text, price::text, amount::text, currency, fee::text, tax::text, fx_rate::text, note, import_key",
       )
       .eq("workspace_id", workspace.id)
       .order("trade_date", { ascending: false })
@@ -212,7 +213,7 @@ export type Account = z.output<typeof accountRow>;
 export type Asset = z.output<typeof assetRow>;
 export type TransactionRow = z.output<typeof transactionRow>;
 
-const toFinanceTransaction = (t: TransactionRow): FinanceTransaction => ({
+export const toFinanceTransaction = (t: TransactionRow): FinanceTransaction => ({
   id: t.id,
   seq: t.seq,
   accountId: t.account_id,

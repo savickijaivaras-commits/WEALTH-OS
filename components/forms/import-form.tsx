@@ -4,9 +4,10 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
+import { Warning } from "@/components/ui/notice";
 import { importTransactions } from "@/lib/actions/transactions";
 import { parseTransactionsCsv, type CsvContext } from "@/lib/csv/parse";
-import { formatPrice, formatQuantity } from "@/lib/format";
+import { formatMoney, formatPrice, formatQuantity } from "@/lib/format";
 import { TRANSACTION_LABELS } from "@/lib/labels";
 
 const PREVIEW_ROWS = 10;
@@ -14,7 +15,9 @@ const PREVIEW_ROWS = 10;
 export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "assets">) {
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [inputKey, setInputKey] = useState(0);
-  const [accountId, setAccountId] = useState("");
+  const [accountId, setAccountId] = useState(accounts.length === 1 ? accounts[0]!.id : "");
+  const [replace, setReplace] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -23,8 +26,12 @@ export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "
     [file, accounts, assets, accountId],
   );
 
+  const statement = parsed?.statement;
+
   const choose = async (selected: File | undefined) => {
     setError(null);
+    setWarning(null);
+    setReplace(false);
     if (!selected) return setFile(null);
     if (selected.size > 3_000_000) {
       setFile(null);
@@ -43,9 +50,11 @@ export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "
     startTransition(async () => {
       if (!file) return;
       setError(null);
-      const result = await importTransactions(file.text, accountId || null);
+      const result = await importTransactions(file.text, accountId || null, replace);
       if (!result.ok) return setError(result.error);
       toast.success(result.message);
+      setWarning(result.data?.warning ?? null);
+      setReplace(false);
       setFile(null);
       setInputKey((key) => key + 1);
     });
@@ -75,14 +84,15 @@ export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "
         </div>
       </div>
 
+      {warning && <Warning><p>{warning}</p></Warning>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {parsed && parsed.errors.length > 0 && (
         <div role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm">
-          <p className="font-medium">Pataisykite failą ir pasirinkite jį iš naujo</p>
+          <p className="font-medium">Šio failo importuoti dar negalima</p>
           <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
             {parsed.errors.slice(0, 100).map((e, index) => (
-              <li key={index}>{e.line} eilutė. {e.message}</li>
+              <li key={index}>{e.line > 0 && `${e.line} eilutė. `}{e.message}</li>
             ))}
           </ul>
         </div>
@@ -90,6 +100,24 @@ export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "
 
       {parsed && parsed.errors.length === 0 && (
         <>
+          {statement && (
+            <div className="rounded-lg border p-4 text-sm">
+              <p className="font-medium">IBKR ataskaita, {statement.start} – {statement.end}</p>
+              <p className="mt-1 text-muted-foreground">
+                Operacijos sutampa su ataskaitos likučiais. Pinigai laikotarpio pabaigoje:{" "}
+                {[...statement.closing.cash].map(([currency, balance]) => formatMoney(balance.toString(), currency)).join(", ") || "nėra"}.
+              </p>
+              <label className="mt-3 flex min-h-11 items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0"
+                  checked={replace}
+                  onChange={(event) => setReplace(event.target.checked)}
+                />
+                Pakeisti anksčiau įrašytas šio laikotarpio operacijas
+              </label>
+            </div>
+          )}
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">

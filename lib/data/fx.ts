@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { addDays } from "@/lib/dates";
+import { getEcbHistory } from "@/lib/market-data/ecb";
+import { fetchText } from "@/lib/market-data/http";
 import type { Session } from "@/lib/session";
 
 /** Savaitgaliais ir per šventes kursai neskelbiami, todėl tinka ir iki 7 d. senesnis kursas. */
@@ -21,6 +23,24 @@ export async function findRate(session: Session, currency: string, date: string)
     .limit(1);
   if (error) throw new Error(`Nepavyko gauti valiutos kurso: ${error.message}`);
   return rows.parse(data)[0]?.rate ?? null;
+}
+
+/** Kursai brokerio ataskaitos datoms: oficialus ECB, o jo nesant – įrašytas programoje. Raktas – „USD|2026-01-31“. */
+export async function findHistoricalRates(
+  session: Session,
+  needs: readonly { currency: string; date: string }[],
+): Promise<Map<string, string>> {
+  const unique = new Map(needs.map((n) => [`${n.currency}|${n.date}`, n]));
+  const rates = await getEcbHistory(fetchText, [...unique.values()], session.workspace.baseCurrency).catch((reason: unknown) => {
+    console.error("Nepavyko gauti ECB kursų", reason);
+    return new Map<string, string>();
+  });
+  for (const [key, { currency, date }] of unique) {
+    if (rates.has(key)) continue;
+    const saved = await findRate(session, currency, date);
+    if (saved) rates.set(key, saved);
+  }
+  return rates;
 }
 
 /** Operacijose nurodytus kursus įrašo ir į kursų istoriją; esamų (rankinių) įrašų nekeičia. */

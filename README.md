@@ -83,6 +83,18 @@ Pridedant turtą, iš tų pačių šaltinių pagal simbolį užpildomas pavadini
 
 Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį į `lib/market-data/registry.ts`.
 
+## IBKR ataskaitos importas
+
+„CSV importas“ priima originalią Interactive Brokers „Activity Statement“ CSV ataskaitą (anglų kalba). Ataskaitos keliamos nuo seniausios.
+
+- Prieš įrašant tikrinama, ar operacijos paaiškina ataskaitos pinigų ir akcijų kiekių pokytį. Jei ne, neįrašoma nieko.
+- Jei programoje trūksta ankstesnio laikotarpio, importas sustabdomas ir nurodoma, kurios ataskaitos reikia.
+- To paties laikotarpio operacijas galima pakeisti naujos ataskaitos duomenimis, todėl laikotarpiai gali persidengti.
+- Valiutos keitimas, gautos palūkanos ir grąžinti mokesčiai įrašomi kaip pinigų korekcijos: jie keičia likutį, bet ne įmokas ir ne pelną.
+- Iš kitos sąskaitos perkeltos akcijos įrašomos kaip kiekio korekcija su savikaina.
+- Kursai imami iš ECB pagal operacijos dieną, laikotarpio pabaigos kainos – iš ataskaitos.
+- Palaikomos akcijos ir ETF. Opcionai, ateities sandoriai ir obligacijos – ne.
+
 ## Skaičiavimo taisyklės
 
 - **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu.
@@ -103,5 +115,5 @@ Tai apskaitos, o ne mokesčių deklaravimo įrankis: mokesčiams gali galioti ki
 - Pensijų fondų vertės įvedamos ranka: patikimo bendro viešo šaltinio nėra.
 - Kaina saugoma 8 ženklų po kablelio tikslumu, todėl itin pigių kriptovaliutų vertė šiek tiek suapvalinama.
 - Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Atgaline data įvestos operacijos senų taškų nekeičia.
-- Valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).
+- Ranka valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).
 - `workspace_members` ir OWNER / EDITOR / VIEWER teisės veikia duomenų bazėje, bet kvietimų ekrano nėra.

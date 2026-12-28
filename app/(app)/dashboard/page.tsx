@@ -27,10 +27,20 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, Warning } from "@/components/ui/notice";
 import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
-import { listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
+import { listPriceHistory, listRateHistory, listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
 import { daysBetween, todayIso } from "@/lib/dates";
-import { calculateYearlyCosts, convertToBase, dec, sum, ZERO, type TransactionType } from "@/lib/finance";
+import {
+  calculateYearlyCosts,
+  convertToBase,
+  dec,
+  listDividends,
+  rebuildHistory,
+  sum,
+  ZERO,
+  type PortfolioSummary,
+  type TransactionType,
+} from "@/lib/finance";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { TRANSACTION_LABELS } from "@/lib/labels";
 import { getMarketDataStatus } from "@/lib/market-data/registry";
@@ -55,7 +65,7 @@ function Total({ children }: { children: ReactNode }) {
   return <p className="mt-0.5 mb-3.5 text-2xl font-semibold tracking-tight tabular-nums">{children}</p>;
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-t py-2.5 text-[0.9375rem]">
       <dt className="text-muted-foreground">{label}</dt>
@@ -63,6 +73,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
+
+const toPoint = (date: string, summary: PortfolioSummary): HistoryPoint => ({
+  date,
+  netWorth: summary.netWorth.toNumber(),
+  withoutReturn: summary.netWorth.minus(summary.totalReturn).toNumber(),
+  investments: summary.portfolioValue.toNumber(),
+  cash: summary.cash.toNumber(),
+  bitcoin: summary.valueByType.BITCOIN.toNumber(),
+  pension: summary.valueByType.PENSION_FUND.toNumber(),
+});
 
 export default async function DashboardPage() {
   const session = await requireSession();
@@ -97,7 +117,27 @@ export default async function DashboardPage() {
 
   after(() => saveSnapshot(session, summary, today));
 
-  const history: HistoryPoint[] = snapshots
+  const noted = transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note }));
+  // Dienos iki pirmo įrašo atkuriamos iš operacijų. Kito turto ir skolų praeities vertės nežinomos, todėl neįtraukiamos.
+  const firstRecorded = snapshots.map((s) => s.snapshot_date).sort()[0] ?? today;
+  const [priceHistory, rateHistory] = await Promise.all([
+    listPriceHistory(session, firstRecorded),
+    listRateHistory(session, firstRecorded),
+  ]);
+  const rebuilt = rebuildHistory({
+    baseCurrency: currency,
+    accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash })),
+    assets,
+    transactions: noted,
+    prices: priceHistory.map((p) => ({ assetId: p.asset_id, price: p.price, currency: p.currency, date: p.price_date })),
+    rateHistory: rateHistory.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date })),
+    cashBalances: data.cashBalances.map((c) => ({ accountId: c.account_id, currency: c.currency, balance: c.balance, asOf: c.as_of })),
+    otherAssets: [],
+    liabilities: [],
+    end: firstRecorded,
+  });
+
+  const recorded: HistoryPoint[] = snapshots
     .filter((s) => s.snapshot_date < today)
     .map((s) => ({
       date: s.snapshot_date,
@@ -108,17 +148,11 @@ export default async function DashboardPage() {
       bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
       pension: s.pension_value === null ? null : Number(s.pension_value),
     }));
-  if (summary.isComplete) {
-    history.push({
-      date: today,
-      netWorth: summary.netWorth.toNumber(),
-      withoutReturn: summary.netWorth.minus(summary.totalReturn).toNumber(),
-      investments: summary.portfolioValue.toNumber(),
-      cash: summary.cash.toNumber(),
-      bitcoin: summary.valueByType.BITCOIN.toNumber(),
-      pension: summary.valueByType.PENSION_FUND.toNumber(),
-    });
-  }
+  const history: HistoryPoint[] = [
+    ...rebuilt.map((r) => ({ ...toPoint(r.date, r.summary), isRebuilt: true })),
+    ...recorded,
+    ...(summary.isComplete ? [toPoint(today, summary)] : []),
+  ];
 
   const open = summary.positions.filter((p) => p.quantity.gt(0));
   const quoted = open.filter((p) => p.quote);
@@ -137,6 +171,9 @@ export default async function DashboardPage() {
   );
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const symbol = new Map(assets.map((a) => [a.id, a.symbol]));
+  const dividends = listDividends(noted).map((d) => ({
+    date: d.date, symbol: symbol.get(d.assetId) ?? "", net: d.netBase.toNumber(),
+  }));
   const marketData = getMarketDataStatus();
 
   return (
@@ -154,7 +191,7 @@ export default async function DashboardPage() {
         </Warning>
       )}
 
-      <PeriodProvider history={history} today={today} currency={currency}>
+      <PeriodProvider history={history} dividends={dividends} today={today} currency={currency}>
         <header className="px-2 pb-3">
           <h1 className="font-medium text-foreground/90">Grynasis turtas</h1>
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
@@ -225,7 +262,7 @@ export default async function DashboardPage() {
             <Row label="Investuotas kapitalas">{money(summary.investedCapital)}</Row>
             <Row label="Nerealizuotas pelnas"><Change value={summary.unrealizedPnL} currency={currency} /></Row>
             <Row label="Realizuotas pelnas"><Change value={summary.realizedPnL} currency={currency} /></Row>
-            <Row label="Dividendai po mokesčių"><Change value={summary.dividends} currency={currency} /></Row>
+            <Row label={<Link href="/dividends" className="underline underline-offset-4">Dividendai po mokesčių</Link>}><Change value={summary.dividends} currency={currency} /></Row>
             <Row label="Atskiri mokesčiai"><Change value={summary.fees.negated()} currency={currency} /></Row>
           </dl>
         </Card>
@@ -268,7 +305,7 @@ export default async function DashboardPage() {
       </div>
 
       <CostsCard
-        years={calculateYearlyCosts(transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note })))}
+        years={calculateYearlyCosts(noted)}
         currency={currency}
       />
 

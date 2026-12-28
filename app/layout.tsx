@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: { default: "Wealth OS", template: "%s – Wealth OS" },
   description: "Asmeninio turto ir investicijų apskaita",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Wealth OS", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {

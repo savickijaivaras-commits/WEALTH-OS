@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   FileUp,
+  HandCoins,
   House,
   Landmark,
   LayoutDashboard,
@@ -22,14 +23,16 @@ const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Apžvalga", icon: LayoutDashboard },
   { href: "/investments", label: "Investicijos", icon: ChartNoAxesCombined },
   { href: "/transactions", label: "Operacijos", icon: ArrowLeftRight },
+  { href: "/dividends", label: "Dividendai", icon: HandCoins },
   { href: "/accounts", label: "Sąskaitos", icon: Landmark },
   { href: "/wealth", label: "Kitas turtas ir skolos", icon: House },
   { href: "/prices", label: "Kainos", icon: Tags },
   { href: "/import", label: "CSV importas", icon: FileUp },
   { href: "/settings", label: "Nustatymai", icon: Settings },
 ];
-const PRIMARY = LINKS.slice(0, 4);
-const SECONDARY = LINKS.slice(4);
+/** Telefono apačioje telpa keturios nuorodos, kitos – meniu „Daugiau“. */
+const PRIMARY = LINKS.filter((l) => ["/dashboard", "/investments", "/transactions", "/accounts"].includes(l.href));
+const SECONDARY = LINKS.filter((l) => !PRIMARY.includes(l));
 
 const focus = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -58,9 +61,9 @@ export function Sidebar({ footer }: { footer: ReactNode }) {
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-white/6 px-3.5 py-6 backdrop-blur-[30px] lg:flex">
       <p className="px-3 text-[1.1875rem] font-bold">WEALTH OS</p>
       <nav aria-label="Pagrindinis meniu" className="mt-8 flex-1 space-y-1">
-        <SideLinks links={LINKS.slice(0, 3)} />
+        <SideLinks links={LINKS.slice(0, 4)} />
         <p className="px-3 pt-5 pb-2 text-[0.8125rem] text-muted-foreground">Duomenys</p>
-        <SideLinks links={LINKS.slice(3)} />
+        <SideLinks links={LINKS.slice(4)} />
       </nav>
       {footer}
     </aside>

@@ -69,6 +69,7 @@ const PRICE_SOURCE_LABELS: Record<string, string> = {
   EODHD: "EODHD",
   ECB: "ECB",
   TRANSACTION: "Iš operacijos",
+  IBKR: "IBKR ataskaita",
 };
 
 /** Šaltinis saugomas kaip „TIEKĖJAS“ arba „TIEKĖJAS:ką rado“, pvz., „COINGECKO:ethereum“. */

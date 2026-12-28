@@ -14,12 +14,22 @@ export interface HistoryPoint {
   cash: number;
   bitcoin: number | null;
   pension: number | null;
+  /** Atkurta iš operacijų, o ne įrašyta tą dieną. */
+  isRebuilt?: boolean;
+}
+
+/** Į rankas gauta išmoka bazine valiuta. */
+export interface DividendPoint {
+  date: string;
+  symbol: string;
+  net: number;
 }
 
 interface PeriodState {
   period: Period;
   setPeriod: (period: Period) => void;
   points: HistoryPoint[];
+  dividends: readonly DividendPoint[];
   /** Iš viso įrašytų dienų, nepaisant pasirinkto laikotarpio. */
   total: number;
   currency: string;
@@ -30,19 +40,21 @@ const PeriodContext = createContext<PeriodState | null>(null);
 /** Laikotarpis bendras grafikui, grynojo turto pokyčiui ir rodiklių kortelėms. */
 export function PeriodProvider({
   history,
+  dividends,
   today,
   currency,
   children,
 }: {
   history: HistoryPoint[];
+  dividends: readonly DividendPoint[];
   today: string;
   currency: string;
   children: ReactNode;
 }) {
-  const [period, setPeriod] = useState<Period>("1Y");
+  const [period, setPeriod] = useState<Period>("ALL");
   const value = useMemo(
-    () => ({ period, setPeriod, points: filterByPeriod(history, period, today), total: history.length, currency }),
-    [history, period, today, currency],
+    () => ({ period, setPeriod, points: filterByPeriod(history, period, today), dividends, total: history.length, currency }),
+    [history, dividends, period, today, currency],
   );
   return <PeriodContext value={value}>{children}</PeriodContext>;
 }

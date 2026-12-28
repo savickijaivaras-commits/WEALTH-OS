@@ -9,7 +9,8 @@ import type { AssetSearchResult } from "@/types/asset-search";
 
 const querySchema = z.object({ type: z.enum(ASSET_TYPES), symbol: z.string().trim().min(1).max(40) });
 
-const reply = (result: AssetSearchResult) => NextResponse.json(result);
+const reply = (result: AssetSearchResult) =>
+  NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
 
 /** Pagal simbolį randa turto pavadinimą, ISIN ir valiutą. */
 export async function GET(request: NextRequest) {

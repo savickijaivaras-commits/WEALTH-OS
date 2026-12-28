@@ -69,6 +69,14 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
     await page.getByRole("button", { name: period, exact: true }).click();
     await expect(page.getByRole("button", { name: period, exact: true })).toHaveAttribute("aria-pressed", "true");
   }
+  // Paskirstymas nuo 10 864: AAPL 360, BTC 4500, VWCE 650, PF 1600, pinigai 3754.
+  const pie = page.getByTestId("allocation-pie");
+  await expect(pie.locator("[data-slice]")).toHaveCount(5);
+  const cash = page.getByRole("button", { name: /^Pinigai: / });
+  expect(plain((await cash.getAttribute("aria-label"))!)).toBe("Pinigai: 3 754,00 €, 34,6 %");
+  await expect(page.getByRole("button", { name: /^Bitcoin: / })).toHaveAttribute("aria-pressed", "true");
+  await pie.locator('[data-slice="CASH"] text').click();
+  await expect(cash).toHaveAttribute("aria-pressed", "true");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 

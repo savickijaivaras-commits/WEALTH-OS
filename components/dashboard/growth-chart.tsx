@@ -41,7 +41,7 @@ export function GrowthChart() {
             <Values point={last} currency={currency} />
           </div>
           <div
-            className="mt-4 h-56 sm:h-64"
+            className="mt-4 h-56 sm:h-64 xl:h-80"
             role="img"
             aria-label={`Grynasis turtas ir jo vertė be investicijų rezultato nuo ${first.date} iki ${last.date}`}
           >

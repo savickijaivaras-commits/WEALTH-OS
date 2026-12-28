@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthEnds, rebuildHistory, valueOn, type FinanceTransaction } from "@/lib/finance";
+import { monthEnds, rebuildHistory, trustedRates, valueOn, type FinanceTransaction } from "@/lib/finance";
 import { buy, tx } from "./helpers";
 
 const rebuild = (transactions: FinanceTransaction[], extra: Partial<Parameters<typeof rebuildHistory>[0]> = {}) =>
@@ -57,5 +57,15 @@ describe("Turto istorija", () => {
 
   it("mėnesius, kurių įvertinti negalima, praleidžia", () => {
     expect(rebuild([tx("ADJUSTMENT", "2026-01-10", { assetId: "a", quantity: "5", amount: "100" })])).toEqual([]);
+  });
+
+  it("istorijai netinka seni importo kursai, tik ataskaitos pabaigos ir ECB", () => {
+    const rates = [
+      { date: "2025-03-31", source: "TRANSACTION" },
+      { date: "2025-12-31", source: "TRANSACTION" },
+      { date: "2026-01-02", source: "ECB" },
+    ];
+    const prices = [{ date: "2025-12-31", source: "IBKR" }, { date: "2025-03-31", source: "eodhd:O.US" }];
+    expect(trustedRates(rates, prices).map((r) => r.date)).toEqual(["2025-12-31", "2026-01-02"]);
   });
 });

@@ -9,6 +9,8 @@ import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "CSV importas" };
 
+const IBKR_PORTAL = "https://www.interactivebrokers.ie/sso/Login";
+
 const COLUMNS: [string, string][] = [
   ["date", "Privaloma. 2026-01-31"],
   ["type", "Privaloma. BUY, SELL, DEPOSIT, WITHDRAWAL, DIVIDEND, FEE, ADJUSTMENT"],
@@ -44,24 +46,44 @@ export default async function ImportPage() {
             </CardContent>
           )}
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Failo stulpeliai</CardTitle></CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <p className="text-muted-foreground">
-              Tą patį failą galima importuoti pakartotinai: jau įrašytos operacijos praleidžiamos. Jei yra bent viena klaida,
-              neimportuojama nė viena operacija.
-            </p>
-            <dl className="space-y-2.5">
-              {COLUMNS.map(([name, text]) => (
-                <div key={name}>
-                  <dt><code>{name}</code></dt>
-                  <dd className="text-muted-foreground">{text}</dd>
-                </div>
-              ))}
-            </dl>
-            <a href="/wealth-os-template.csv" download className="inline-block underline underline-offset-4">Atsisiųsti tuščią šabloną</a>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader><CardTitle>IBKR ataskaita</CardTitle></CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>
+                  Prisijunkite prie{" "}
+                  <a href={IBKR_PORTAL} target="_blank" rel="noreferrer" className="underline underline-offset-4">IBKR Client Portal</a>.
+                </li>
+                <li>Atidarykite Performance &amp; Reports → Statements → Activity Statement.</li>
+                <li>Praėjusiems metams rinkitės Annual, šiems metams – Year to Date.</li>
+                <li>Atsisiųskite CSV ir įkelkite jį čia. Failo keisti nereikia.</li>
+              </ol>
+              <p className="text-muted-foreground">
+                Pradėkite nuo seniausių metų. Pinigai ir akcijų kiekiai sutikrinami su ataskaita, o jei trūksta ankstesnio
+                laikotarpio, programa parodo kurio.
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Kitas CSV failas</CardTitle></CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <p className="text-muted-foreground">
+                Tą patį failą galima importuoti pakartotinai: jau įrašytos operacijos praleidžiamos. Jei yra bent viena klaida,
+                neimportuojama nė viena operacija.
+              </p>
+              <dl className="space-y-2.5">
+                {COLUMNS.map(([name, text]) => (
+                  <div key={name}>
+                    <dt><code>{name}</code></dt>
+                    <dd className="text-muted-foreground">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+              <a href="/wealth-os-template.csv" download className="inline-block underline underline-offset-4">Atsisiųsti tuščią šabloną</a>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

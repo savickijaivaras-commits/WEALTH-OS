@@ -164,6 +164,32 @@ export const listLatestRates = ({ supabase, workspace }: Session) =>
       .range(from, to),
   );
 
+/** Visos iki nurodytos dienos įrašytos kainos, seniausios pirmos. */
+export const listPriceHistory = ({ supabase, workspace }: Session, before: string) =>
+  fetchAll(priceRow, (from, to) =>
+    supabase
+      .from("asset_prices")
+      .select("asset_id, price::text, currency, price_date, source")
+      .eq("workspace_id", workspace.id)
+      .lt("price_date", before)
+      .order("price_date")
+      .order("asset_id")
+      .range(from, to),
+  );
+
+export const listRateHistory = ({ supabase, workspace }: Session, before: string) =>
+  fetchAll(rateRow, (from, to) =>
+    supabase
+      .from("exchange_rates")
+      .select("from_currency, rate::text, rate_date, source")
+      .eq("workspace_id", workspace.id)
+      .eq("to_currency", workspace.baseCurrency)
+      .lt("rate_date", before)
+      .order("rate_date")
+      .order("from_currency")
+      .range(from, to),
+  );
+
 export const listCashBalances = ({ supabase, workspace }: Session) =>
   fetchAll(cashRow, (from, to) =>
     supabase

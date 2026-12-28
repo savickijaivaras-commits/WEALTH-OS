@@ -38,11 +38,21 @@ const rank = (l: Listing) => {
   return index < 0 ? EXCHANGES.length : index;
 };
 
+/** EODHD prie JAV biržos popierių ISIN nepateikia, todėl jie ieškomi pagal simbolį. */
+const isUsListed = (r: QuoteRequest) => r.currency === "USD" && Boolean(r.isin?.startsWith("US"));
+
+function isSameSecurity(request: QuoteRequest, l: Listing): boolean {
+  const sameSymbol = l.Code.toUpperCase() === request.symbol.toUpperCase();
+  if (!request.isin) return sameSymbol;
+  // JAV biržoje simbolis priklauso vienai įmonei. Kitas ISIN reikštų kitą popierių.
+  return l.ISIN === request.isin || (isUsListed(request) && l.Exchange === "US" && !l.ISIN && sameSymbol);
+}
+
 function pick(request: QuoteRequest, all: readonly Listing[]): Listing | undefined {
   const matches = all
     .map(inPounds)
     .filter((l) => l.Currency === request.currency)
-    .filter((l) => (request.isin ? l.ISIN === request.isin : l.Code.toUpperCase() === request.symbol.toUpperCase()));
+    .filter((l) => isSameSecurity(request, l));
   // Be ISIN tas pats simbolis skirtingose biržose gali reikšti skirtingas įmones. Tada nespėjama.
   if (!request.isin && matches.length > 1 && (!matches[0]!.ISIN || new Set(matches.map((l) => l.ISIN)).size > 1)) {
     return undefined;
@@ -100,7 +110,7 @@ export const createEodhd = (fetchText: FetchText, apiKey = () => process.env.EOD
     },
     async getQuotes(requests) {
       const jobs = requests.map(async (r): Promise<Quote[]> => {
-        const listing = pick(r, await search(r.isin ?? r.symbol));
+        const listing = pick(r, await search(r.isin && !isUsListed(r) ? r.isin : r.symbol));
         if (!listing) return [];
         return [
           {

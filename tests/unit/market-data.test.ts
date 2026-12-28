@@ -69,6 +69,17 @@ describe("EODHD", () => {
     );
     expect(found).toEqual({ assetId: "a", price: "140.5", currency: "EUR", date: "2026-12-23", reference: "VWCE.XETRA" });
   });
+  it("JAV akciją be ISIN randa pagal simbolį, bet kito popieriaus neima", async () => {
+    const us = { Code: "MSFT", Exchange: "US", Currency: "USD", ISIN: null, previousClose: 466.63 };
+    const msft = { symbol: "MSFT", isin: "US5949181045", currency: "USD" };
+    const fetchText = respond([listing({ ...us, Exchange: "LSE", ISIN: "XS2337100320", previousClose: 5 }), listing(us)]);
+    const { quotes } = await createEodhd(fetchText, () => "raktas").getQuotes([request(msft)]);
+    expect(quotes[0]).toMatchObject({ price: "466.63", reference: "MSFT.US" });
+    expect(fetchText.mock.calls[0]![0]).toContain("/MSFT?");
+    expect(await quote([listing({ ...us, ISIN: "US0000000001" })], msft)).toBeUndefined();
+    // Airijos fondas ir JAV fondas tuo pačiu simboliu yra skirtingi popieriai.
+    expect(await quote([listing({ ...us, Code: "JEPQ" })], { symbol: "JEPQ", isin: "IE000U9J8HX9", currency: "USD" })).toBeUndefined();
+  });
   it("Londono pensus paverčia svarais", async () => {
     const found = await quote([listing({ Exchange: "LSE", Currency: "GBX", previousClose: 10_123 })], {
       isin: "IE00BK5BQT80", currency: "GBP",

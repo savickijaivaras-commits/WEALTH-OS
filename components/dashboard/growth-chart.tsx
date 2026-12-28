@@ -2,6 +2,7 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PERIODS } from "@/lib/finance/period";
+import { DividendStrip } from "./dividend-strip";
 import { formatAxis, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePeriod, type HistoryPoint } from "./period";
@@ -27,8 +28,9 @@ function Values({ point, currency }: { point: HistoryPoint; currency: string }) 
 }
 
 export function GrowthChart() {
-  const { period, setPeriod, points, total, currency } = usePeriod();
+  const { period, setPeriod, points, dividends, total, currency } = usePeriod();
   const [first, last] = [points[0], points.at(-1)];
+  const rebuiltUntil = points.findLast((p) => p.isRebuilt)?.date;
   const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
 
   return (
@@ -46,7 +48,7 @@ export function GrowthChart() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={points.map((p) => ({ ...p, time: toTime(p.date) }))}
-                margin={{ top: 8, right: 0, bottom: 0, left: 6 }}
+                margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
                 accessibilityLayer={false}
               >
                 <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -62,11 +64,12 @@ export function GrowthChart() {
                   minTickGap={40}
                   tickMargin={12}
                   height={36}
+                  padding={{ left: 10, right: 10 }}
                 />
                 <YAxis
                   orientation="right"
                   domain={["auto", "auto"]}
-                  width="auto"
+                  width={56}
                   tickFormatter={formatAxis}
                   tick={axisTick}
                   tickLine={false}
@@ -100,6 +103,13 @@ export function GrowthChart() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <DividendStrip from={first.date} to={last.date} dividends={dividends} currency={currency} />
+          {rebuiltUntil && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Vertės iki {rebuiltUntil} atkurtos mėnesių pabaigoms iš ataskaitų. Kiekiai ir pinigai tikslūs, o kainos tarp
+              ataskaitų ir sandorių dienų įvertintos, todėl tarpiniai mėnesiai apytiksliai.
+            </p>
+          )}
         </>
       ) : (
         <p className="grid h-40 place-items-center rounded-lg bg-muted px-6 text-center text-sm">

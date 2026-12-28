@@ -5,6 +5,8 @@ export * from "./positions";
 export * from "./portfolio";
 export * from "./cash";
 export * from "./costs";
+export * from "./dividends";
 export * from "./prices";
 export * from "./period";
 export * from "./summary";
+export * from "./history";

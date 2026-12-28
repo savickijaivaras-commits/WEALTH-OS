@@ -103,6 +103,7 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 - **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
 - **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.
+- **Dividendai** – yield on cost = 12 mėn. prognozė prieš mokesčius ÷ savikaina. Prognozė = naujausia išmoka už akciją (svyruojančiai – 12 mėn. vidurkis) × išmokų skaičius per metus × turimas kiekis.
 - **Grynasis turtas** = investicijos + pinigai + kitas turtas − skolos.
 - **ADJUSTMENT** su turtu keičia kiekį, o savikaina lieka (akcijų padalijimas). Nurašius visą kiekį, savikaina tampa nuostoliu. Be turto – koreguoja pinigų likutį.
 - **Pinigų likutis** – naujausias rankinis likutis ir vėlesnės operacijos. Sąskaitose, kur skaičiavimas iš operacijų išjungtas, galioja tik rankinis likutis.
@@ -115,6 +116,6 @@ Tai apskaitos, o ne mokesčių deklaravimo įrankis: mokesčiams gali galioti ki
 - Kainos atnaujinamos, kai programa atidaryta, o ne fone: Vercel suplanuota užduotis neturi vartotojo sesijos, todėl jai reikėtų slapto Supabase rakto.
 - Pensijų fondų vertės įvedamos ranka: patikimo bendro viešo šaltinio nėra.
 - Kaina saugoma 8 ženklų po kablelio tikslumu, todėl itin pigių kriptovaliutų vertė šiek tiek suapvalinama.
-- Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Atgaline data įvestos operacijos senų taškų nekeičia.
+- Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Ankstesnės mėnesių pabaigos atkuriamos iš operacijų, o kainos tarp ataskaitų ir sandorių dienų įvertinamos.
 - Ranka valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).
 - `workspace_members` ir OWNER / EDITOR / VIEWER teisės veikia duomenų bazėje, bet kvietimų ekrano nėra.

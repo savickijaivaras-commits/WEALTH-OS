@@ -31,3 +31,5 @@ export const buy = (date: string, assetId: string, quantity: string, price: stri
 
 export const sell = (date: string, assetId: string, quantity: string, price: string, extra: Partial<FinanceTransaction> = {}) =>
   tx("SELL", date, { assetId, quantity, price, ...extra });
+
+export const adjustmentOf = (date: string, amount: string, currency: string) => tx("ADJUSTMENT", date, { amount, currency });

@@ -16,6 +16,7 @@ import { AllocationChart } from "@/components/dashboard/allocation-chart";
 import { Change } from "@/components/dashboard/change";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
 import { NetWorthChange, PeriodProvider, type HistoryPoint } from "@/components/dashboard/period";
+import { CostsCard } from "@/components/dashboard/costs-card";
 import { CoinGeckoCredit } from "@/components/dashboard/coingecko-credit";
 import { PriceRefresh } from "@/components/dashboard/price-refresh";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -26,10 +27,10 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, Warning } from "@/components/ui/notice";
 import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
-import { listSnapshots, loadPortfolio } from "@/lib/data/queries";
+import { listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
 import { daysBetween, todayIso } from "@/lib/dates";
-import { convertToBase, dec, sum, ZERO, type TransactionType } from "@/lib/finance";
+import { calculateYearlyCosts, convertToBase, dec, sum, ZERO, type TransactionType } from "@/lib/finance";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { TRANSACTION_LABELS } from "@/lib/labels";
 import { getMarketDataStatus } from "@/lib/market-data/registry";
@@ -265,6 +266,11 @@ export default async function DashboardPage() {
           </ul>
         </Card>
       </div>
+
+      <CostsCard
+        years={calculateYearlyCosts(transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note })))}
+        currency={currency}
+      />
 
       <Card className="p-4 sm:px-5" data-testid="price-status">
         <CardTitle>Kainų duomenys</CardTitle>

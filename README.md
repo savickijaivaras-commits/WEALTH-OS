@@ -102,6 +102,7 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 - **Nerealizuotas pelnas** = dabartinė vertė − turimų vienetų savikaina.
 - **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
+- **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.
 - **Grynasis turtas** = investicijos + pinigai + kitas turtas − skolos.
 - **ADJUSTMENT** su turtu keičia kiekį, o savikaina lieka (akcijų padalijimas). Nurašius visą kiekį, savikaina tampa nuostoliu. Be turto – koreguoja pinigų likutį.
 - **Pinigų likutis** – naujausias rankinis likutis ir vėlesnės operacijos. Sąskaitose, kur skaičiavimas iš operacijų išjungtas, galioja tik rankinis likutis.

@@ -1,6 +1,10 @@
 import Papa from "papaparse";
 import { ASSET_TYPES, type AssetType, type TransactionType } from "@/lib/finance/types";
-import { transactionSchema, type TransactionInput } from "@/lib/validations/finance";
+import { transactionSchema } from "@/lib/validations/finance";
+import { isIbkrStatement, parseIbkrStatement } from "./ibkr";
+import { PENDING_ASSET_ID, type CsvContext, type CsvResult } from "./types";
+
+export type { CsvContext, CsvResult } from "./types";
 
 export const CSV_COLUMNS = [
   "date", "type", "account", "symbol", "asset_type", "asset_name",
@@ -20,34 +24,15 @@ const TYPE_ALIASES: Record<string, TransactionType> = {
   ADJUSTMENT: "ADJUSTMENT", KOREKCIJA: "ADJUSTMENT",
 };
 
-export interface CsvContext {
-  accounts: readonly { id: string; name: string; track_cash: boolean }[];
-  assets: readonly { id: string; symbol: string }[];
-  defaultAccountId: string | null;
-}
-
-export interface CsvRow {
-  /** Eilutės numeris faile (antraštė – 1). */
-  line: number;
-  symbol: string | null;
-  input: TransactionInput;
-}
-
-export interface CsvResult {
-  rows: CsvRow[];
-  newAssets: { type: AssetType; symbol: string; name: string; currency: string }[];
-  errors: { line: number; message: string }[];
-}
-
-/** Laikinas id turtui, kuris bus sukurtas importo metu; į duomenų bazę nepatenka. */
-const PENDING_ASSET_ID = "00000000-0000-4000-8000-000000000000";
-
 const FIELD_COLUMNS: Record<string, Column> = {
   type: "type", tradeDate: "date", accountId: "account", assetId: "symbol", quantity: "quantity",
   price: "price", amount: "amount", currency: "currency", fee: "fee", tax: "tax", fxRate: "fx_rate", note: "note",
 };
 
+/** Programos šablono arba originali IBKR ataskaita; formatas atpažįstamas pagal turinį. */
 export function parseTransactionsCsv(text: string, context: CsvContext): CsvResult {
+  if (isIbkrStatement(text)) return parseIbkrStatement(text, context);
+
   const result: CsvResult = { rows: [], newAssets: [], errors: [] };
   const fail = (line: number, message: string) => result.errors.push({ line, message });
 

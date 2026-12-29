@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ACTIVE_COOKIE, activeCookieOptions, LOCKED_EMAIL_COOKIE } from "@/lib/idle-lock";
 import { requireSession } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -33,12 +35,17 @@ function describeAuthError(error: { code?: string; message: string }): string {
   }
 }
 
+async function startActivity() {
+  (await cookies()).set(ACTIVE_COOKIE, "1", activeCookieOptions);
+}
+
 export async function login(input: unknown): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, error: describeAuthError(error) };
+  await startActivity();
   redirect("/dashboard");
 }
 
@@ -53,7 +60,10 @@ export async function register(input: unknown): Promise<ActionResult> {
     options: { data: { full_name: fullName }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) return { ok: false, error: describeAuthError(error) };
-  if (data.session) redirect("/dashboard");
+  if (data.session) {
+    await startActivity();
+    redirect("/dashboard");
+  }
   return { ok: true, message: "Išsiuntėme patvirtinimo nuorodą. Atidarykite ją šioje naršyklėje." };
 }
 
@@ -82,6 +92,9 @@ export async function updatePassword(input: unknown): Promise<ActionResult> {
 export async function logout(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
+  const store = await cookies();
+  store.delete(ACTIVE_COOKIE);
+  store.delete({ name: LOCKED_EMAIL_COOKIE, path: "/login" });
   redirect("/login");
 }
 

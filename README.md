@@ -115,6 +115,7 @@ Tai apskaitos, o ne mokesčių deklaravimo įrankis: mokesčiams gali galioti ki
 
 - Kainos atnaujinamos, kai programa atidaryta, o ne fone: Vercel suplanuota užduotis neturi vartotojo sesijos, todėl jai reikėtų slapto Supabase rakto.
 - Pensijų fondų vertės įvedamos ranka: patikimo bendro viešo šaltinio nėra.
+- Programa užsirakina po 15 min. be vartotojo veiksmų (`lib/idle-lock.ts`): sesija užbaigiama, atrakinama paskyros slaptažodžiu. Foninis kainų atnaujinimas veiksmu nelaikomas. Užrakinus neišsaugota forma prarandama.
 - Kaina saugoma 8 ženklų po kablelio tikslumu, todėl itin pigių kriptovaliutų vertė šiek tiek suapvalinama.
 - Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Ankstesnės mėnesių pabaigos atkuriamos iš operacijų, o kainos tarp ataskaitų ir sandorių dienų įvertinamos.
 - Ranka valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).

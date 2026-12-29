@@ -1,6 +1,8 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import { ACTIVE_COOKIE, activeCookieOptions } from "@/lib/idle-lock";
 import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: readonly EmailOtpType[] = ["signup", "recovery", "email", "email_change", "invite", "magiclink"];
@@ -22,5 +24,6 @@ export async function GET(request: NextRequest) {
   else if (tokenHash && type) {
     failed = Boolean((await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error);
   }
+  if (!failed) (await cookies()).set(ACTIVE_COOKIE, "1", activeCookieOptions);
   redirect(failed ? "/login?error=link" : next);
 }

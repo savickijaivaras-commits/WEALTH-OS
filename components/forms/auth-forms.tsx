@@ -15,12 +15,12 @@ const newPassword = {
   hint: "Bent 10 simbolių",
 } as const;
 
-export const LoginForm = () => (
+export const LoginForm = ({ email: knownEmail, submitLabel }: { email: string; submitLabel: string }) => (
   <RecordForm
     schema={loginSchema}
     action={login}
-    submitLabel="Prisijungti"
-    defaultValues={{ email: "", password: "" }}
+    submitLabel={submitLabel}
+    defaultValues={{ email: knownEmail, password: "" }}
     fields={[email, { name: "password", label: "Slaptažodis", kind: "password", autoComplete: "current-password" }]}
   />
 );

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ACTIVE_COOKIE, LOCKED_EMAIL_COOKIE } from "@/lib/idle-lock";
 import { supabaseEnv } from "./env";
 
 const GUEST_ONLY = ["/login", "/register", "/forgot-password"];
@@ -27,6 +28,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   });
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
+  const locked = signedIn && !request.cookies.has(ACTIVE_COOKIE) && pathname !== "/auth/callback";
 
   const redirectTo = (path: string) => {
     const redirectResponse = NextResponse.redirect(new URL(path, request.url));
@@ -36,6 +38,24 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return redirectResponse;
   };
 
+  if (locked) {
+    await supabase.auth.signOut({ scope: "local" });
+    const lockedResponse = redirectTo("/login?locked=1");
+    // Trinama ir tada, kai Supabase nepasiekiama: užrakinta naršyklė sesijos neturi išsaugoti.
+    for (const { name } of request.cookies.getAll()) {
+      if (name.startsWith("sb-")) lockedResponse.cookies.set(name, "", { path: "/", maxAge: 0 });
+    }
+    const email = data?.claims.email;
+    if (email) {
+      lockedResponse.cookies.set(LOCKED_EMAIL_COOKIE, email, {
+        path: "/login",
+        maxAge: 30 * 24 * 60 * 60,
+        httpOnly: true,
+        sameSite: "lax",
+      });
+    }
+    return lockedResponse;
+  }
   if (!signedIn && !PUBLIC.includes(pathname)) return redirectTo("/login");
   if (signedIn && GUEST_ONLY.includes(pathname)) return redirectTo("/dashboard");
   return response;

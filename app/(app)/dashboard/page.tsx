@@ -29,12 +29,13 @@ import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
 import { listPriceHistory, listRateHistory, listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
-import { daysBetween, todayIso } from "@/lib/dates";
+import { addDays, daysBetween, todayIso } from "@/lib/dates";
 import {
   calculateYearlyCosts,
   convertToBase,
   dec,
   listDividends,
+  outdatedDays,
   rebuildHistory,
   trustedRates,
   sum,
@@ -122,9 +123,15 @@ export default async function DashboardPage() {
   // Dienos iki pirmo įrašo atkuriamos iš operacijų. Kito turto ir skolų praeities vertės nežinomos, todėl neįtraukiamos.
   const firstRecorded = snapshots.map((s) => s.snapshot_date).sort()[0] ?? today;
   const [priceHistory, rateHistory] = await Promise.all([
-    listPriceHistory(session, firstRecorded),
-    listRateHistory(session, firstRecorded),
+    listPriceHistory(session, addDays(today, 1)),
+    listRateHistory(session, addDays(today, 1)),
   ]);
+  const recordedDays = snapshots.filter((s) => s.snapshot_date < today);
+  // Suvedus senesnes operacijas, anksčiau įrašytos dienos perskaičiuojamos: kitaip grafike liktų netikras šuolis.
+  const outdated = outdatedDays(
+    recordedDays.map((s) => ({ date: s.snapshot_date, savedAt: s.updated_at })),
+    transactions.map((t) => ({ tradeDate: t.trade_date, savedAt: t.updated_at })),
+  );
   const rebuilt = rebuildHistory({
     baseCurrency: currency,
     accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash })),
@@ -139,11 +146,19 @@ export default async function DashboardPage() {
     otherAssets: [],
     liabilities: [],
     end: firstRecorded,
+    days: outdated,
   });
+  const recalculated = new Map(rebuilt.filter((r) => r.date >= firstRecorded).map((r) => [r.date, r.summary]));
 
-  const recorded: HistoryPoint[] = snapshots
-    .filter((s) => s.snapshot_date < today)
-    .map((s) => ({
+  const recorded: HistoryPoint[] = recordedDays.map((s) => {
+    const fresh = recalculated.get(s.snapshot_date);
+    if (fresh) {
+      // Kito turto ir skolų vertės žinomos tik iš tos dienos įrašo.
+      const other = Number(s.other_assets_value) - Number(s.liabilities_value);
+      const point = toPoint(s.snapshot_date, fresh);
+      return { ...point, netWorth: point.netWorth + other, withoutReturn: point.withoutReturn + other };
+    }
+    return {
       date: s.snapshot_date,
       netWorth: Number(s.net_worth),
       withoutReturn: dec(s.net_worth).minus(dec(s.total_return)).toNumber(),
@@ -151,9 +166,10 @@ export default async function DashboardPage() {
       cash: Number(s.cash_value),
       bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
       pension: s.pension_value === null ? null : Number(s.pension_value),
-    }));
+    };
+  });
   const history: HistoryPoint[] = [
-    ...rebuilt.map((r) => ({ ...toPoint(r.date, r.summary), isRebuilt: true })),
+    ...rebuilt.filter((r) => r.date < firstRecorded).map((r) => ({ ...toPoint(r.date, r.summary), isRebuilt: true })),
     ...recorded,
     ...(summary.isComplete ? [toPoint(today, summary)] : []),
   ];

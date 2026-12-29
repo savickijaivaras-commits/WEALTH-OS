@@ -50,6 +50,7 @@ const transactionRow = z.object({
   fx_rate: numeric,
   note: z.string().nullable(),
   import_key: z.string().nullable(),
+  updated_at: z.string(),
 });
 const priceRow = z.object({
   asset_id: z.string(),
@@ -91,6 +92,9 @@ const snapshotRow = z.object({
   cash_value: numeric,
   bitcoin_value: numeric.nullable(),
   pension_value: numeric.nullable(),
+  other_assets_value: numeric,
+  liabilities_value: numeric,
+  updated_at: z.string(),
 });
 
 const PAGE = 1000;
@@ -135,7 +139,7 @@ export const listTransactions = ({ supabase, workspace }: Session) =>
     supabase
       .from("transactions")
       .select(
-        "id, seq, account_id, asset_id, type, trade_date, quantity::text, price::text, amount::text, currency, fee::text, tax::text, fx_rate::text, note, import_key",
+        "id, seq, account_id, asset_id, type, trade_date, quantity::text, price::text, amount::text, currency, fee::text, tax::text, fx_rate::text, note, import_key, updated_at",
       )
       .eq("workspace_id", workspace.id)
       .order("trade_date", { ascending: false })
@@ -228,7 +232,7 @@ export const listSnapshots = ({ supabase, workspace }: Session) =>
     supabase
       .from("portfolio_snapshots")
       .select(
-        "snapshot_date, net_worth::text, total_return::text, portfolio_value::text, cash_value::text, bitcoin_value::text, pension_value::text",
+        "snapshot_date, net_worth::text, total_return::text, portfolio_value::text, cash_value::text, bitcoin_value::text, pension_value::text, other_assets_value::text, liabilities_value::text, updated_at",
       )
       .eq("workspace_id", workspace.id)
       .order("snapshot_date")

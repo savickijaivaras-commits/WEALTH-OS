@@ -15,6 +15,10 @@ export interface MarketDataProvider {
   getQuotes(requests: readonly QuoteRequest[]): Promise<QuoteResult>;
   /** Turtas, kurio simbolis tiksliai sutampa; tinkamiausias pirmas. */
   findAssets(symbol: string): Promise<AssetMatch[]>;
+  /** Praeities kainos nurodytų dienų pabaigoje. reference – iš getQuotes. Dienos, kurių tiekėjas neturi, praleidžiamos. */
+  getHistory?(reference: string, currency: string, dates: readonly string[]): Promise<{ date: string; price: string }[]>;
+  /** Kiek dienų atgal tiekėjas teikia praeities kainas. */
+  readonly historyDays?: number;
 }
 
 export interface QuoteRequest {

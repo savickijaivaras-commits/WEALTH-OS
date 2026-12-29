@@ -8,13 +8,13 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/notice";
 import { deleteLiability, deleteOtherAsset } from "@/lib/actions/records";
 import { trimNumeric } from "@/lib/data/options";
-import { listLiabilities, listOtherAssets } from "@/lib/data/queries";
-import { otherAssetProfit, otherAssetTotals } from "@/lib/finance/other-assets";
+import { listLiabilities, listOtherAssets, listOtherAssetValues } from "@/lib/data/queries";
+import { lastValueChange, otherAssetProfit, otherAssetTotals } from "@/lib/finance/other-assets";
 import { formatMoney } from "@/lib/format";
 import { LIABILITY_LABELS, OTHER_ASSET_LABELS } from "@/lib/labels";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Kitas turtas ir skolos" };
+export const metadata: Metadata = { title: "Auksas-Numizmatika ir skolos" };
 
 interface ItemProps {
   name: string;
@@ -23,10 +23,12 @@ interface ItemProps {
   extra?: string;
   value: string;
   profit?: ReactNode;
+  /** Pokytis nuo ankstesnio įvertinimo. */
+  recent?: ReactNode;
   children: ReactNode;
 }
 
-function Item({ name, detail, extra, value, profit, children }: ItemProps) {
+function Item({ name, detail, extra, value, profit, recent, children }: ItemProps) {
   return (
     <li className="flex items-center gap-3 border-b py-3 pr-2 pl-5 last:border-0">
       <div className="min-w-0 flex-1">
@@ -37,6 +39,7 @@ function Item({ name, detail, extra, value, profit, children }: ItemProps) {
       <div className="text-right">
         <p className="font-medium tabular-nums">{value}</p>
         {profit && <p className="text-sm">{profit}</p>}
+        {recent && <p className="text-sm text-muted-foreground">{recent}</p>}
       </div>
       <div className="flex flex-col sm:flex-row">{children}</div>
     </li>
@@ -45,25 +48,32 @@ function Item({ name, detail, extra, value, profit, children }: ItemProps) {
 
 export default async function WealthPage() {
   const session = await requireSession();
-  const [otherAssets, liabilities] = await Promise.all([listOtherAssets(session), listLiabilities(session)]);
+  const [otherAssets, valuations, liabilities] = await Promise.all([
+    listOtherAssets(session),
+    listOtherAssetValues(session),
+    listLiabilities(session),
+  ]);
   const currency = session.workspace.baseCurrency;
 
   return (
     <>
-      <PageHeader title="Kitas turtas ir skolos" />
+      <PageHeader title="Auksas-Numizmatika ir skolos" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle>Kitas turtas</CardTitle>
+            <CardTitle>Auksas-Numizmatika</CardTitle>
             <OtherAssetDialog trigger="Pridėti turtą" variant="outline" currency={currency} />
           </CardHeader>
           {otherAssets.length === 0 ? (
-            <Empty title="Kito turto nėra">Nekilnojamasis turtas, automobilis, auksas ar suteikta paskola.</Empty>
+            <Empty title="Įrašų dar nėra">
+              Auksas, sidabras, monetos ar banknotai. Čia galima įrašyti ir kitą turtą.
+            </Empty>
           ) : (
             <>
               <ul>
                 {otherAssets.map((a) => {
                   const result = otherAssetProfit(a);
+                  const latest = lastValueChange(valuations.filter((v) => v.assetId === a.id));
                   const bought = [
                     (a.purchased_at || a.purchase_cost !== null) && "Pirkta",
                     a.purchased_at,
@@ -79,6 +89,13 @@ export default async function WealthPage() {
                       extra={[bought, a.note].filter(Boolean).join(". ")}
                       value={formatMoney(a.value, a.currency)}
                       profit={result && <Change value={result.profit} percent={result.percent} currency={a.currency} />}
+                      recent={
+                        latest && (
+                          <>
+                            nuo {latest.since}: <Change value={latest.change} currency={a.currency} />
+                          </>
+                        )
+                      }
                     >
                       <OtherAssetDialog
                         trigger={`Redaguoti: ${a.name}`}

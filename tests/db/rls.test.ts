@@ -4,11 +4,11 @@ import { as, createDatabase, createUser, type TestUser } from "./database";
 
 const WORKSPACE_TABLES = [
   "workspace_members", "accounts", "assets", "transactions", "asset_prices", "dividends",
-  "cash_balances", "pension_positions", "other_assets", "liabilities", "exchange_rates",
+  "cash_balances", "pension_positions", "other_assets", "other_asset_values", "liabilities", "exchange_rates",
   "portfolio_snapshots",
 ] as const;
 const ALL_TABLES = ["profiles", "workspaces", ...WORKSPACE_TABLES] as const;
-const WRITABLE = WORKSPACE_TABLES.filter((t) => t !== "workspace_members" && t !== "dividends");
+const WRITABLE = WORKSPACE_TABLES.filter((t) => t !== "workspace_members" && t !== "dividends" && t !== "other_asset_values");
 
 let db: PGlite;
 let alice: TestUser;
@@ -126,6 +126,29 @@ describe("vartotojų duomenų izoliacija", () => {
       as(db, "authenticated", viewer.id, (tx) =>
         tx.query("insert into other_assets (workspace_id, name, category, value, currency, valued_at) values ($1, 'X', 'OTHER', 1, 'EUR', '2026-01-01')", [alice.workspaceId])),
     ).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("kito turto įvertinimų istorija", () => {
+  it("nauja data palieka seną vertę, ta pati data ją pataiso, ankstesnė data ištrina vėlesnes", async () => {
+    await asAlice(async (tx) => {
+      const asset = await id(tx, "insert into other_assets (workspace_id, name, category, value, currency, valued_at) values ($1, 'Moneta', 'PRECIOUS_METAL', 10, 'EUR', '2026-02-01') returning id", [alice.workspaceId]);
+      const values = async () =>
+        (await tx.query<{ d: string; value: string }>("select value_date::text as d, value from other_asset_values where other_asset_id = $1 order by 1", [asset])).rows.map((r) => [r.d, Number(r.value)]);
+      const update = (value: number, date: string) => tx.query("update other_assets set value = $2, valued_at = $3 where id = $1", [asset, value, date]);
+      expect(await values()).toEqual([["2026-02-01", 10]]);
+      await update(12, "2026-03-01");
+      await update(13, "2026-03-01");
+      expect(await values()).toEqual([["2026-02-01", 10], ["2026-03-01", 13]]);
+      await update(11, "2026-02-15");
+      expect(await values()).toEqual([["2026-02-01", 10], ["2026-02-15", 11]]);
+      await tx.query("delete from other_assets where id = $1", [asset]);
+      expect(await values()).toEqual([]);
+    });
+  });
+
+  it("tiesiogiai istorijos keisti negalima", async () => {
+    await expect(asAlice((tx) => tx.query("delete from other_asset_values"))).rejects.toThrow(/permission denied/);
   });
 });
 

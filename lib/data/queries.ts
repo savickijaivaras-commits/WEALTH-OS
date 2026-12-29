@@ -78,6 +78,12 @@ const otherAssetRow = z.object({
   purchased_at: z.string().nullable(),
   note: z.string().nullable(),
 });
+const otherAssetValueRow = z.object({
+  other_asset_id: z.string(),
+  value: numeric,
+  currency: z.string(),
+  value_date: z.string(),
+});
 const liabilityRow = z.object({
   id: z.string(),
   name: z.string(),
@@ -218,6 +224,20 @@ export const listOtherAssets = ({ supabase, workspace }: Session) =>
       .order("id")
       .range(from, to),
   );
+
+/** Visi kito turto įvertinimai nuo seniausio. */
+export const listOtherAssetValues = async ({ supabase, workspace }: Session) =>
+  (
+    await fetchAll(otherAssetValueRow, (from, to) =>
+      supabase
+        .from("other_asset_values")
+        .select("other_asset_id, value::text, currency, value_date")
+        .eq("workspace_id", workspace.id)
+        .order("value_date")
+        .order("id")
+        .range(from, to),
+    )
+  ).map((v) => ({ assetId: v.other_asset_id, value: v.value, currency: v.currency, date: v.value_date }));
 
 export const listLiabilities = ({ supabase, workspace }: Session) =>
   fetchAll(liabilityRow, (from, to) =>

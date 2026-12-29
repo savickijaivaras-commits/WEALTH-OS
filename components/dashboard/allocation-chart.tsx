@@ -102,7 +102,7 @@ export function AllocationChart({ slices, currency }: { slices: Slice[]; currenc
                 )}
               >
                 <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: ALLOCATION_COLORS[s.key] }} />
-                <span className="min-w-0 flex-1 truncate">{ALLOCATION_LABELS[s.key]}</span>
+                <span className="min-w-0 flex-1 break-words">{ALLOCATION_LABELS[s.key]}</span>
                 <span className={cn("whitespace-nowrap tabular-nums", !isSelected && "text-muted-foreground")}>
                   {formatMoney(s.value, currency)}
                 </span>

@@ -120,7 +120,7 @@ Tai apskaitos, o ne mokesčių deklaravimo įrankis: mokesčiams gali galioti ki
 - Programa užsirakina po 15 min. be vartotojo veiksmų (`lib/idle-lock.ts`): sesija užbaigiama, atrakinama paskyros slaptažodžiu. Foninis kainų atnaujinimas veiksmu nelaikomas. Užrakinus neišsaugota forma prarandama.
 - Kaina saugoma 8 ženklų po kablelio tikslumu, todėl itin pigių kriptovaliutų vertė šiek tiek suapvalinama.
 - Augimo grafikas kaupiamas nuo pirmo apsilankymo: kopija įrašoma tą dieną, kai atidaroma apžvalga. Ankstesnės mėnesių pabaigos atkuriamos iš operacijų, o kainos tarp ataskaitų ir sandorių dienų įvertinamos.
-- „Kito turto“ pelnas (vertė − pirkimo suma) rodomas tik jo puslapyje ir į bendrą investicijų pelną neįskaičiuojamas.
-- Turto klasių grafikai rodo vertę ir investuotą sumą (turimų vienetų savikainą). Įrašytų dienų klasės suskaičiuojamos iš operacijų ir paskutinės iki tos dienos žinomos kainos. „Kito turto“ grafiko nėra, nes jo ankstesnės vertės nesaugomos.
+- „Auksas-Numizmatika“ (kito turto) pelnas (vertė − pirkimo suma) į bendrą investicijų pelną neįskaičiuojamas. Vertės įvedamos ranka; kiekviena nauja įvertinimo data palieka tašką istorijoje (`other_asset_values`), o iki pirmo įvertinimo laikoma pirkimo suma.
+- Turto klasių grafikai rodo vertę ir investuotą sumą (turimų vienetų savikainą). Įrašytų dienų klasės suskaičiuojamos iš operacijų ir paskutinės iki tos dienos žinomos kainos.
 - Ranka valiutos konvertavimas sąskaitoje įvedamas dviem korekcijomis (minusas viena valiuta, pliusas kita).
 - `workspace_members` ir OWNER / EDITOR / VIEWER teisės veikia duomenų bazėje, bet kvietimų ekrano nėra.

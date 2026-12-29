@@ -28,7 +28,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, Warning } from "@/components/ui/notice";
 import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
-import { listPriceHistory, listRateHistory, listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
+import { listOtherAssetValues, listPriceHistory, listRateHistory, listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
 import { addDays, daysBetween, todayIso } from "@/lib/dates";
 import {
@@ -40,6 +40,7 @@ import {
   outdatedDays,
   rebuildHistory,
   replayClasses,
+  replayOtherAssets,
   trustedRates,
   sum,
   ZERO,
@@ -134,11 +135,12 @@ export default async function DashboardPage() {
   after(() => saveSnapshot(session, summary, today));
 
   const noted = transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note }));
-  // Dienos iki pirmo įrašo atkuriamos iš operacijų. Kito turto ir skolų praeities vertės nežinomos, todėl neįtraukiamos.
+  // Dienos iki pirmo įrašo atkuriamos iš operacijų. Skolų praeities vertės nežinomos, todėl neįtraukiamos.
   const firstRecorded = snapshots.map((s) => s.snapshot_date).sort()[0] ?? today;
-  const [priceHistory, rateHistory] = await Promise.all([
+  const [priceHistory, rateHistory, otherValues] = await Promise.all([
     listPriceHistory(session, addDays(today, 1)),
     listRateHistory(session, addDays(today, 1)),
+    listOtherAssetValues(session),
   ]);
   const recordedDays = snapshots.filter((s) => s.snapshot_date < today);
   // Suvedus senesnes operacijas, anksčiau įrašytos dienos perskaičiuojamos: kitaip grafike liktų netikras šuolis.
@@ -193,11 +195,33 @@ export default async function DashboardPage() {
       classes: toClassPoints(recordedClasses[i]!, s.cash_value),
     };
   });
-  const history: HistoryPoint[] = [
+  const basePoints: HistoryPoint[] = [
     ...rebuilt.filter((r) => r.date < firstRecorded).map((r) => ({ ...toPoint(r.date, r.summary, typeOf), isRebuilt: true })),
     ...recorded,
     ...(summary.isComplete ? [toPoint(today, summary, typeOf)] : []),
   ];
+  // Kitas turtas įtraukiamas nuo pirkimo, o ne nuo suvedimo dienos: kitaip suvedimas grafike atrodytų kaip pelnas.
+  const recordedOther = new Map(recordedDays.map((s) => [s.snapshot_date, Number(s.other_assets_value)]));
+  const others = replayOtherAssets({
+    baseCurrency: currency,
+    assets: data.otherAssets,
+    valuations: otherValues,
+    rates: rateHistory.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date })),
+    dates: basePoints.map((p) => p.date),
+  });
+  const history = basePoints.map((p, i): HistoryPoint => {
+    const other = others[i];
+    if (!other) return p;
+    const value = other.value.toNumber();
+    // Įrašytą nenulinę vertę paliekame: joje gali būti ir vėliau ištrinto turto.
+    const missing = p.date < today && !recordedOther.get(p.date) ? value : 0;
+    return {
+      ...p,
+      netWorth: p.netWorth + missing,
+      withoutReturn: p.withoutReturn + missing,
+      classes: { ...p.classes, OTHER: { value, cost: other.cost?.toNumber() ?? null } },
+    };
+  });
 
   const open = summary.positions.filter((p) => p.quantity.gt(0));
   const quoted = open.filter((p) => p.quote);
@@ -320,7 +344,7 @@ export default async function DashboardPage() {
           <dl>
             <Row label="Investicijos">{money(summary.portfolioValue)}</Row>
             <Row label="Pinigų likučiai"><Change value={summary.cash} currency={currency} /></Row>
-            <Row label="Kitas turtas"><Change value={summary.otherAssets} currency={currency} /></Row>
+            <Row label="Auksas-Numizmatika"><Change value={summary.otherAssets} currency={currency} /></Row>
             <Row label="Įsipareigojimai"><Change value={summary.liabilities.negated()} currency={currency} /></Row>
             <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>
           </dl>

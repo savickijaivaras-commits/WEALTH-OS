@@ -8,7 +8,7 @@ import { ALLOCATION_COLORS, ALLOCATION_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { PeriodPicker, usePeriod, type ClassPoint, type HistoryPoint } from "./period";
 
-const CLASS_KEYS = ["STOCK", "ETF", "BITCOIN", "CRYPTO", "PENSION_FUND", "CASH"] as const satisfies readonly ClassKey[];
+const CLASS_KEYS = ["STOCK", "ETF", "BITCOIN", "CRYPTO", "PENSION_FUND", "OTHER", "CASH"] as const satisfies readonly ClassKey[];
 
 const SERIES = {
   value: { label: "Vertė", color: "var(--series-main)" },

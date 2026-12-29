@@ -28,7 +28,7 @@ export const ASSET_LABELS: Record<AssetType, string> = {
 export const ALLOCATION_LABELS: Record<AllocationKey, string> = {
   ...ASSET_LABELS,
   CASH: "Pinigai",
-  OTHER: "Kitas turtas",
+  OTHER: "Auksas-Numizmatika",
 };
 
 /** Spalva priklauso nuo turto rūšies, ne nuo vietos sąraše. */

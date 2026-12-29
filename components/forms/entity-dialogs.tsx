@@ -183,16 +183,20 @@ export function OtherAssetDialog({ record, currency = "EUR", ...trigger }: Entit
     <RecordDialog
       {...trigger}
       editing={Boolean(record)}
-      title={record ? "Redaguoti turtą" : "Kitas turtas"}
+      title={record ? "Redaguoti turtą" : "Auksas-Numizmatika"}
       schema={otherAssetSchema}
       action={(values) => saveOtherAsset(record?.id ?? null, values)}
-      defaultValues={record?.values ?? { name: "", category: "REAL_ESTATE", value: "", currency, valuedAt: todayIso(), purchaseCost: "", purchasedAt: "", note: "" }}
+      onFieldChange={(name, _value, set) => {
+        // Nauja vertė paprastai reiškia šios dienos įvertinimą; kitaip ji perrašytų ankstesnį.
+        if (record && name === "value") set("valuedAt", todayIso());
+      }}
+      defaultValues={record?.values ?? { name: "", category: "PRECIOUS_METAL", value: "", currency, valuedAt: todayIso(), purchaseCost: "", purchasedAt: "", note: "" }}
       fields={[
         { name: "name", label: "Pavadinimas" },
         { name: "category", label: "Kategorija", kind: "select", options: toOptions(OTHER_ASSET_LABELS) },
         { name: "value", label: "Dabartinė vertė", kind: "decimal", className: half },
         currencyField,
-        { name: "valuedAt", label: "Įvertinimo data", kind: "date" },
+        { name: "valuedAt", label: "Įvertinimo data", kind: "date", hint: record && "Su nauja data ankstesnė vertė lieka istorijoje." },
         { name: "purchaseCost", label: "Pirkimo suma (nebūtina)", kind: "decimal", className: half, hint: "Ta pačia valiuta kaip vertė." },
         { name: "purchasedAt", label: "Pirkimo data (nebūtina)", kind: "date", className: half },
         { name: "note", label: "Pastaba (nebūtina)" },

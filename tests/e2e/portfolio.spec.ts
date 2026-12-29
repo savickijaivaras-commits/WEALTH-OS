@@ -177,6 +177,7 @@ test("įrašų redagavimas ir trynimas, kitas turtas ir skolos", async ({ page }
   await page.getByRole("button", { name: "Pridėti turtą" }).click();
   await page.getByLabel("Pavadinimas").fill("Butas");
   await page.getByLabel("Dabartinė vertė").fill("100000");
+  await page.getByLabel("Įvertinimo data").fill("2026-02-22");
   await page.getByLabel("Pirkimo suma").fill("80000");
   await page.getByLabel("Pirkimo data").fill("2020-05-11");
   await save(page);
@@ -185,13 +186,21 @@ test("įrašų redagavimas ir trynimas, kitas turtas ir skolos", async ({ page }
   await page.getByRole("button", { name: "Redaguoti: Butas" }).click();
   await expect(page.getByLabel("Pirkimo suma")).toHaveValue("80000");
   await expect(page.getByLabel("Pirkimo data")).toHaveValue("2020-05-11");
-  await page.keyboard.press("Escape");
+  // Nauja vertė pati gauna šios dienos datą, o senoji lieka istorijoje.
+  await page.getByLabel("Dabartinė vertė").fill("90000");
+  await expect(page.getByLabel("Įvertinimo data")).not.toHaveValue("2026-02-22");
+  await save(page);
+  await expect(page.getByText(/nuo 2026-02-22: −10.000,00.€/)).toBeVisible();
+  await page.getByRole("button", { name: "Redaguoti: Butas" }).click();
+  await page.getByLabel("Dabartinė vertė").fill("100000");
+  await save(page);
   await page.getByRole("button", { name: "Pridėti skolą" }).click();
   await page.getByLabel("Pavadinimas").fill("Būsto paskola");
   await page.getByLabel("Likusi skola").fill("60000");
   await save(page);
   await page.goto("/dashboard");
   await expect.poll(async () => plain(await page.getByTestId("net-worth").innerText())).toBe("41 500,50 €");
+  await expect(page.getByTestId("class-OTHER")).toContainText(/\+20.000,00.€/);
 
   await page.goto("/transactions");
   await page.getByRole("button", { name: /Ištrinti: Įmoka/ }).click();

@@ -60,6 +60,12 @@ export const pastDate = z
   .refine((value) => value <= todayIso(), "Data negali būti ateityje")
   .refine((value) => value >= "1970-01-01", "Data per sena");
 
+/** Tuščias laukas → null. */
+export const optionalPastDate = z
+  .union([z.literal(""), pastDate])
+  .nullish()
+  .transform((value) => value || null);
+
 export const requiredId = z.uuid("Pasirinkite iš sąrašo");
 export const optionalId = z
   .union([z.uuid(), z.literal("")])

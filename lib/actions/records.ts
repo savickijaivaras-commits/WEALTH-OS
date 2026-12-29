@@ -88,6 +88,9 @@ export async function saveOtherAsset(id: string | null, input: unknown) {
       value: v.value,
       currency: v.currency,
       valued_at: v.valuedAt,
+      purchase_cost: v.purchaseCost,
+      purchased_at: v.purchasedAt,
+      note: v.note,
     }),
   });
 }

@@ -186,13 +186,16 @@ export function OtherAssetDialog({ record, currency = "EUR", ...trigger }: Entit
       title={record ? "Redaguoti turtą" : "Kitas turtas"}
       schema={otherAssetSchema}
       action={(values) => saveOtherAsset(record?.id ?? null, values)}
-      defaultValues={record?.values ?? { name: "", category: "REAL_ESTATE", value: "", currency, valuedAt: todayIso() }}
+      defaultValues={record?.values ?? { name: "", category: "REAL_ESTATE", value: "", currency, valuedAt: todayIso(), purchaseCost: "", purchasedAt: "", note: "" }}
       fields={[
         { name: "name", label: "Pavadinimas" },
         { name: "category", label: "Kategorija", kind: "select", options: toOptions(OTHER_ASSET_LABELS) },
         { name: "value", label: "Dabartinė vertė", kind: "decimal", className: half },
         currencyField,
         { name: "valuedAt", label: "Įvertinimo data", kind: "date" },
+        { name: "purchaseCost", label: "Pirkimo suma (nebūtina)", kind: "decimal", className: half, hint: "Ta pačia valiuta kaip vertė." },
+        { name: "purchasedAt", label: "Pirkimo data (nebūtina)", kind: "date", className: half },
+        { name: "note", label: "Pastaba (nebūtina)" },
       ]}
     />
   );

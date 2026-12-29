@@ -8,6 +8,7 @@ import {
   FX_RULES,
   optionalDecimal,
   optionalId,
+  optionalPastDate,
   optionalText,
   pastDate,
   QUANTITY_RULES,
@@ -63,6 +64,9 @@ export const otherAssetSchema = z.object({
   value: decimal(),
   currency,
   valuedAt: pastDate,
+  purchaseCost: optionalDecimal(),
+  purchasedAt: optionalPastDate,
+  note: optionalText(500),
 });
 
 export const liabilitySchema = z.object({

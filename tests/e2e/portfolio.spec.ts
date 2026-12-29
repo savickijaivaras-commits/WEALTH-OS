@@ -177,7 +177,15 @@ test("įrašų redagavimas ir trynimas, kitas turtas ir skolos", async ({ page }
   await page.getByRole("button", { name: "Pridėti turtą" }).click();
   await page.getByLabel("Pavadinimas").fill("Butas");
   await page.getByLabel("Dabartinė vertė").fill("100000");
+  await page.getByLabel("Pirkimo suma").fill("80000");
+  await page.getByLabel("Pirkimo data").fill("2020-05-11");
   await save(page);
+  await expect(page.getByTestId("other-total-EUR")).toContainText(/\+20.000,00.€ \(\+25,0 %\)/);
+  await expect(page.getByText(/^Pirkta 2020-05-11 už 80.000,00.€$/)).toBeVisible();
+  await page.getByRole("button", { name: "Redaguoti: Butas" }).click();
+  await expect(page.getByLabel("Pirkimo suma")).toHaveValue("80000");
+  await expect(page.getByLabel("Pirkimo data")).toHaveValue("2020-05-11");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Pridėti skolą" }).click();
   await page.getByLabel("Pavadinimas").fill("Būsto paskola");
   await page.getByLabel("Likusi skola").fill("60000");

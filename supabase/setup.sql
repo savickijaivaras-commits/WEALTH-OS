@@ -539,12 +539,22 @@ alter table public.portfolio_snapshots
   add column bitcoin_value public.money_amount,
   add column pension_value public.money_amount;
 
+-- ===== 20261229000100_other_asset_purchase =====
+
+-- Kito turto pirkimo duomenys pelnui parodyti. NULL – pirkimo suma ar data nežinoma, o ne nulis.
+-- Pirkimo suma laikoma ta pačia valiuta kaip ir vertė.
+alter table public.other_assets
+  add column purchase_cost public.money_amount check (purchase_cost >= 0),
+  add column purchased_at date,
+  add column note text check (char_length(note) <= 500);
+
 insert into supabase_migrations.schema_migrations (version, name) values
   ('20261223000100', 'core'),
   ('20261223000200', 'finance'),
   ('20261223000300', 'integrity'),
   ('20261223000400', 'rls'),
-  ('20261223000500', 'snapshot_breakdown');
+  ('20261223000500', 'snapshot_breakdown'),
+  ('20261229000100', 'other_asset_purchase');
 
 commit;
 

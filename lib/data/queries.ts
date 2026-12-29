@@ -74,6 +74,9 @@ const otherAssetRow = z.object({
   value: numeric,
   currency: z.string(),
   valued_at: z.string(),
+  purchase_cost: numeric.nullable(),
+  purchased_at: z.string().nullable(),
+  note: z.string().nullable(),
 });
 const liabilityRow = z.object({
   id: z.string(),
@@ -209,7 +212,7 @@ export const listOtherAssets = ({ supabase, workspace }: Session) =>
   fetchAll(otherAssetRow, (from, to) =>
     supabase
       .from("other_assets")
-      .select("id, name, category, value::text, currency, valued_at")
+      .select("id, name, category, value::text, currency, valued_at, purchase_cost::text, purchased_at, note")
       .eq("workspace_id", workspace.id)
       .order("name")
       .order("id")

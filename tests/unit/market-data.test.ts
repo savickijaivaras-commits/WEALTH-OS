@@ -52,6 +52,19 @@ describe("CoinGecko", () => {
     expect(result.quotes).toHaveLength(1);
     expect(result.error).toBe("limitas");
   });
+  it("istorijoje dienos pabaigos kaina yra kitos dienos pradžios taškas, o trūkstamos dienos praleidžiamos", async () => {
+    const at = (iso: string, price: number | null) => [Date.parse(iso), price];
+    const fetchText = respond({
+      prices: [
+        at("2026-10-31T00:00:00Z", 1), at("2026-11-01T00:00:00Z", 2.123456789), at("2026-12-01T00:00:00Z", null),
+        at("2026-12-29T13:35:10Z", 9),
+      ],
+    });
+    const history = await createCoinGecko(fetchText, () => undefined)
+      .getHistory!("bitcoin", "EUR", ["2026-09-30", "2026-10-31", "2026-11-30"]);
+    expect(history).toEqual([{ date: "2026-10-31", price: "2.12345679" }]);
+    expect(fetchText.mock.calls[0]![0]).toContain("/bitcoin/market_chart?vs_currency=eur&days=365");
+  });
 });
 
 describe("EODHD", () => {

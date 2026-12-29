@@ -41,6 +41,18 @@ const isSplit = (t: FinanceTransaction, splittable: ReadonlySet<string>) =>
   t.type === "ADJUSTMENT" && t.assetId !== null && splittable.has(t.assetId) && dec(t.amount).isZero() && !dec(t.quantity).isZero();
 
 /**
+ * Įrašytos dienos, kurių vertė pasenusi: vėliau įvesta ar pakeista operacija, įvykusi tą dieną arba anksčiau.
+ */
+export function outdatedDays(
+  recorded: readonly { date: string; savedAt: string }[],
+  transactions: readonly { tradeDate: string; savedAt: string }[],
+): string[] {
+  return recorded
+    .filter((r) => transactions.some((t) => t.tradeDate <= r.date && Date.parse(t.savedAt) > Date.parse(r.savedAt)))
+    .map((r) => r.date);
+}
+
+/**
  * Kursai, tinkami istorijai. Importuojant įrašyti kursai (TRANSACTION) gali būti likę iš senų failų ir apytiksliai,
  * todėl iš jų imami tik ataskaitos pabaigos kursai. Sandorių kursai imami iš pačių operacijų.
  */
@@ -60,6 +72,8 @@ type HistoryInput = Omit<PortfolioInput, "quotes" | "rates" | "cashBalances"> & 
   rateHistory: readonly { currency: string; rate: DecimalInput; date: string }[];
   /** Pirma diena, kurios atkurti nebereikia. */
   end: string;
+  /** Papildomos dienos, kurias reikia perskaičiuoti, nors jos vėlesnės už end. */
+  days?: readonly string[];
 };
 
 /**
@@ -100,7 +114,7 @@ export function rebuildHistory(input: HistoryInput): { date: string; summary: Po
   for (const list of quotes.values()) byDate(list);
   const rateLists = [...rates].map(([currency, known]) => [currency, byDate([...known].map(([date, value]) => ({ date, value })))] as const);
 
-  return monthEnds(first, end).flatMap((date) => {
+  return [...monthEnds(first, end), ...(input.days ?? [])].flatMap((date) => {
     const pricesNow = new Map<string, QuotedPrice>();
     for (const [assetId, list] of quotes) {
       const dates = splits.get(assetId) ?? [];

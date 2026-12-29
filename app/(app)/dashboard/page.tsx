@@ -30,13 +30,14 @@ import { describeTransaction } from "@/lib/data/describe";
 import { accountOptions, assetOptions } from "@/lib/data/options";
 import { listPriceHistory, listRateHistory, listSnapshots, loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
 import { saveSnapshot } from "@/lib/data/snapshots";
-import { daysBetween, todayIso } from "@/lib/dates";
+import { addDays, daysBetween, todayIso } from "@/lib/dates";
 import {
   calculateYearlyCosts,
   classesOf,
   convertToBase,
   dec,
   listDividends,
+  outdatedDays,
   rebuildHistory,
   replayClasses,
   trustedRates,
@@ -135,9 +136,16 @@ export default async function DashboardPage() {
   const noted = transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note }));
   // Dienos iki pirmo įrašo atkuriamos iš operacijų. Kito turto ir skolų praeities vertės nežinomos, todėl neįtraukiamos.
   const firstRecorded = snapshots.map((s) => s.snapshot_date).sort()[0] ?? today;
-  const [allPrices, allRates] = await Promise.all([listPriceHistory(session, today), listRateHistory(session, today)]);
-  const priceHistory = allPrices.filter((p) => p.price_date < firstRecorded);
-  const rateHistory = allRates.filter((r) => r.rate_date < firstRecorded);
+  const [priceHistory, rateHistory] = await Promise.all([
+    listPriceHistory(session, addDays(today, 1)),
+    listRateHistory(session, addDays(today, 1)),
+  ]);
+  const recordedDays = snapshots.filter((s) => s.snapshot_date < today);
+  // Suvedus senesnes operacijas, anksčiau įrašytos dienos perskaičiuojamos: kitaip grafike liktų netikras šuolis.
+  const outdated = outdatedDays(
+    recordedDays.map((s) => ({ date: s.snapshot_date, savedAt: s.updated_at })),
+    transactions.map((t) => ({ tradeDate: t.trade_date, savedAt: t.updated_at })),
+  );
   const typeOf = new Map(assets.map((a) => [a.id, a.type]));
   const rebuilt = rebuildHistory({
     baseCurrency: currency,
@@ -153,20 +161,28 @@ export default async function DashboardPage() {
     otherAssets: [],
     liabilities: [],
     end: firstRecorded,
+    days: outdated,
   });
+  const recalculated = new Map(rebuilt.filter((r) => r.date >= firstRecorded).map((r) => [r.date, r.summary]));
 
-  const recordedDays = snapshots.filter((s) => s.snapshot_date < today);
   // Dienos kopijoje saugoma tik bendra investicijų suma, todėl klasės suskaičiuojamos iš tos dienos kainų.
   const recordedClasses = replayClasses({
     baseCurrency: currency,
     assets,
     transactions: noted,
-    prices: allPrices.map((p) => ({ assetId: p.asset_id, price: p.price, currency: p.currency, date: p.price_date, source: p.source })),
-    rates: allRates.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date })),
+    prices: priceHistory.map((p) => ({ assetId: p.asset_id, price: p.price, currency: p.currency, date: p.price_date, source: p.source })),
+    rates: rateHistory.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date })),
     dates: recordedDays.map((s) => s.snapshot_date),
   });
-  const recorded: HistoryPoint[] = recordedDays
-    .map((s, i) => ({
+  const recorded: HistoryPoint[] = recordedDays.map((s, i) => {
+    const fresh = recalculated.get(s.snapshot_date);
+    if (fresh) {
+      // Kito turto ir skolų vertės žinomos tik iš tos dienos įrašo.
+      const other = Number(s.other_assets_value) - Number(s.liabilities_value);
+      const point = toPoint(s.snapshot_date, fresh, typeOf);
+      return { ...point, netWorth: point.netWorth + other, withoutReturn: point.withoutReturn + other };
+    }
+    return {
       date: s.snapshot_date,
       netWorth: Number(s.net_worth),
       withoutReturn: dec(s.net_worth).minus(dec(s.total_return)).toNumber(),
@@ -175,9 +191,10 @@ export default async function DashboardPage() {
       bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
       pension: s.pension_value === null ? null : Number(s.pension_value),
       classes: toClassPoints(recordedClasses[i]!, s.cash_value),
-    }));
+    };
+  });
   const history: HistoryPoint[] = [
-    ...rebuilt.map((r) => ({ ...toPoint(r.date, r.summary, typeOf), isRebuilt: true })),
+    ...rebuilt.filter((r) => r.date < firstRecorded).map((r) => ({ ...toPoint(r.date, r.summary, typeOf), isRebuilt: true })),
     ...recorded,
     ...(summary.isComplete ? [toPoint(today, summary, typeOf)] : []),
   ];

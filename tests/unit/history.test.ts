@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthEnds, rebuildHistory, trustedRates, valueOn, type FinanceTransaction } from "@/lib/finance";
+import { monthEnds, outdatedDays, rebuildHistory, trustedRates, valueOn, type FinanceTransaction } from "@/lib/finance";
 import { buy, tx } from "./helpers";
 
 const rebuild = (transactions: FinanceTransaction[], extra: Partial<Parameters<typeof rebuildHistory>[0]> = {}) =>
@@ -40,6 +40,22 @@ describe("Turto istorija", () => {
     expect(points.map((p) => p.date)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
     expect(points[1]!.summary.netWorth.toString()).toBe("1100");
     expect(points[1]!.summary.totalReturn.toString()).toBe("100");
+  });
+
+  it("vėliau suvedus senesnes operacijas, įrašyta diena perskaičiuojama", () => {
+    const recorded = [
+      { date: "2026-04-10", savedAt: "2026-04-10T20:00:00Z" },
+      { date: "2026-04-12", savedAt: "2026-04-12T20:00:00Z" },
+    ];
+    expect(outdatedDays(recorded, [{ tradeDate: "2022-08-26", savedAt: "2026-04-11T08:00:00+00:00" }])).toEqual(["2026-04-10"]);
+    expect(outdatedDays(recorded, [{ tradeDate: "2026-04-12", savedAt: "2026-04-12T08:00:00+00:00" }])).toEqual([]);
+
+    const points = rebuild([buy("2026-03-10", "a", "10", "50")], {
+      days: ["2026-04-10"],
+      prices: [{ assetId: "a", price: "70", currency: "EUR", date: "2026-04-10" }],
+    });
+    expect(points.map((p) => p.date)).toEqual(["2026-03-31", "2026-04-10"]);
+    expect(points[1]!.summary.portfolioValue.toString()).toBe("700");
   });
 
   it("kainų prieš akcijų padalijimą ir po jo nemaišo", () => {

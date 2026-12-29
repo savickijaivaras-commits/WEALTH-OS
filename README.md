@@ -77,6 +77,8 @@ Dizainas „Stiklas“ (tamsus fonas, permatomos kortelės, oranžinis akcentas)
 
 Kainos atnaujinamos atidarius apžvalgą ar kainų puslapį, vėliau kas 5 minutes, kol jis matomas, ir mygtuku „Atnaujinti kainas“. Prie kainos rodomas šaltinis, tiksliai rastas instrumentas ir data. Tos pačios dienos rankinis įrašas neperrašomas, nerasta kaina nespėjama.
 
+Augimo grafikui iš CoinGecko įrašomos ir kriptovaliutų mėnesių pabaigos kainos nuo pirmo pirkimo, bet ne senesnės nei metų: tiek leidžia nemokamas planas. Ankstesni mėnesiai įvertinami pagal pirkimų kainas.
+
 Kriptovaliuta randama pagal simbolį; jei jį turi kelios monetos, imama didžiausia. Akcija ar ETF randama pagal ISIN ir valiutą, be ISIN – tik jei simbolis vienareikšmis. EODHD nemokamas planas leidžia 20 užklausų per dieną, viena jų skiriama vienam turtui. `MARKET_DATA_PROVIDER=manual` automatinį atnaujinimą išjungia.
 
 Pridedant turtą, iš tų pačių šaltinių pagal simbolį užpildomas pavadinimas, ISIN ir valiuta. Akcijoms ir ETF tam reikia EODHD rakto, o viena paieška taip pat sunaudoja vieną dienos užklausą.

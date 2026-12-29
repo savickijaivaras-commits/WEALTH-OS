@@ -4,19 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { RingScene } from "@/components/dashboard/ring-scene";
 import type { AllocationKey } from "@/lib/finance";
 import { formatMoney, formatPercent } from "@/lib/format";
-import { ALLOCATION_LABELS } from "@/lib/labels";
+import { ALLOCATION_COLORS, ALLOCATION_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-
-/** Spalva priklauso nuo turto rūšies, ne nuo vietos sąraše. */
-const COLORS: Record<AllocationKey, string> = {
-  STOCK: "#f1e6da",
-  BITCOIN: "#ff4a17",
-  ETF: "#7f8796",
-  CRYPTO: "#ffb27a",
-  PENSION_FUND: "#4d5264",
-  CASH: "#8c2c12",
-  OTHER: "#d6a03c",
-};
 
 export interface Slice {
   key: AllocationKey;
@@ -29,7 +18,7 @@ function flatRing(slices: Slice[]): string {
   let from = 0;
   const stops = slices.map((s) => {
     const to = from + s.percent;
-    const stop = `${COLORS[s.key]} ${from}% ${to}%`;
+    const stop = `${ALLOCATION_COLORS[s.key]} ${from}% ${to}%`;
     from = to;
     return stop;
   });
@@ -49,7 +38,7 @@ export function AllocationChart({ slices, currency }: { slices: Slice[]; currenc
   const toggle = (key: AllocationKey) => setSelectedKey((current) => (current === key ? null : key));
 
   // Serveris po kiekvieno atnaujinimo atsiunčia naują masyvą; scena perkuriama tik pasikeitus vertėms.
-  const shape = JSON.stringify(slices.map((s) => ({ key: s.key, value: s.value, color: COLORS[s.key] })));
+  const shape = JSON.stringify(slices.map((s) => ({ key: s.key, value: s.value, color: ALLOCATION_COLORS[s.key] })));
 
   useEffect(() => {
     let isCancelled = false;
@@ -112,7 +101,7 @@ export function AllocationChart({ slices, currency }: { slices: Slice[]; currenc
                   isSelected ? "bg-secondary font-semibold" : "hover:bg-muted",
                 )}
               >
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: COLORS[s.key] }} />
+                <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: ALLOCATION_COLORS[s.key] }} />
                 <span className="min-w-0 flex-1 truncate">{ALLOCATION_LABELS[s.key]}</span>
                 <span className={cn("whitespace-nowrap tabular-nums", !isSelected && "text-muted-foreground")}>
                   {formatMoney(s.value, currency)}

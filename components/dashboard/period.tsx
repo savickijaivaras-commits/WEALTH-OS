@@ -1,8 +1,16 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { filterByPeriod, type Period } from "@/lib/finance/period";
+import type { ClassKey } from "@/lib/finance";
+import { filterByPeriod, PERIODS, type Period } from "@/lib/finance/period";
 import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/** Turto klasės vertė ir turimų vienetų savikaina. Pinigai savikainos neturi. */
+export interface ClassPoint {
+  value: number;
+  cost: number | null;
+}
 
 /** Vienos dienos būsena. null – ta vertė tądien dar nebuvo įrašoma. */
 export interface HistoryPoint {
@@ -14,6 +22,8 @@ export interface HistoryPoint {
   cash: number;
   bitcoin: number | null;
   pension: number | null;
+  /** Trūksta tų klasių, kurių tądien įvertinti negalima. */
+  classes: Partial<Record<ClassKey, ClassPoint>>;
   /** Atkurta iš operacijų, o ne įrašyta tą dieną. */
   isRebuilt?: boolean;
 }
@@ -73,5 +83,27 @@ export function NetWorthChange() {
     <p className="rounded-sm bg-black/60 px-2.5 py-1 text-sm font-semibold tabular-nums">
       {formatMoney(last.netWorth - first.netWorth, currency, { sign: true, digits: 0 })} nuo {first.date}
     </p>
+  );
+}
+
+export function PeriodPicker({ label, className }: { label: string; className?: string }) {
+  const { period, setPeriod } = usePeriod();
+  return (
+    <div role="group" aria-label={label} className={cn("flex gap-1.5", className)}>
+      {PERIODS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-pressed={p === period}
+          onClick={() => setPeriod(p)}
+          className={cn(
+            "h-11 flex-1 rounded-full text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            p === period ? "bg-foreground text-background" : "bg-muted hover:bg-accent",
+          )}
+        >
+          {p}
+        </button>
+      ))}
+    </div>
   );
 }

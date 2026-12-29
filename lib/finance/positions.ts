@@ -31,6 +31,8 @@ interface State {
   purchased: Decimal;
 }
 
+export type Holding = Pick<Position, "assetId" | "quantity" | "costBasis">;
+
 /**
  * Pozicijos vidutinės svertinės savikainos metodu, viso portfelio lygiu.
  *
@@ -42,8 +44,34 @@ interface State {
  */
 export function calculatePositions(transactions: readonly FinanceTransaction[]): Position[] {
   const states = new Map<string, State>();
+  applyTransactions(states, sortTransactions(transactions));
 
-  for (const t of sortTransactions(transactions)) {
+  return [...states].map(([assetId, s]) => ({
+    assetId,
+    quantity: s.quantity,
+    costBasis: s.cost,
+    averageCost: s.quantity.isZero() ? ZERO : s.cost.div(s.quantity),
+    realizedPnL: s.realized,
+    totalPurchased: s.purchased,
+  }));
+}
+
+/** Turimi kiekiai ir savikaina kiekvienos nurodytos dienos pabaigoje. Dienos turi būti surikiuotos. */
+export function holdingsOn(transactions: readonly FinanceTransaction[], dates: readonly string[]): Holding[][] {
+  const sorted = sortTransactions(transactions);
+  const states = new Map<string, State>();
+  let from = 0;
+  return dates.map((date) => {
+    let to = from;
+    while (to < sorted.length && sorted[to]!.tradeDate <= date) to += 1;
+    applyTransactions(states, sorted.slice(from, to));
+    from = to;
+    return [...states].map(([assetId, s]) => ({ assetId, quantity: s.quantity, costBasis: s.cost }));
+  });
+}
+
+function applyTransactions(states: Map<string, State>, sorted: readonly FinanceTransaction[]): void {
+  for (const t of sorted) {
     if (!t.assetId || (t.type !== "BUY" && t.type !== "SELL" && t.type !== "ADJUSTMENT")) continue;
 
     let state = states.get(t.assetId);
@@ -78,13 +106,4 @@ export function calculatePositions(transactions: readonly FinanceTransaction[]):
       }
     }
   }
-
-  return [...states].map(([assetId, s]) => ({
-    assetId,
-    quantity: s.quantity,
-    costBasis: s.cost,
-    averageCost: s.quantity.isZero() ? ZERO : s.cost.div(s.quantity),
-    realizedPnL: s.realized,
-    totalPurchased: s.purchased,
-  }));
 }

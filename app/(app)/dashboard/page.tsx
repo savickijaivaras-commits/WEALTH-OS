@@ -14,8 +14,9 @@ import { after } from "next/server";
 import type { ReactNode } from "react";
 import { AllocationChart } from "@/components/dashboard/allocation-chart";
 import { Change } from "@/components/dashboard/change";
+import { ClassCharts } from "@/components/dashboard/class-charts";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
-import { NetWorthChange, PeriodProvider, type HistoryPoint } from "@/components/dashboard/period";
+import { NetWorthChange, PeriodProvider, type ClassPoint, type HistoryPoint } from "@/components/dashboard/period";
 import { CostsCard } from "@/components/dashboard/costs-card";
 import { CoinGeckoCredit } from "@/components/dashboard/coingecko-credit";
 import { PriceRefresh } from "@/components/dashboard/price-refresh";
@@ -32,13 +33,18 @@ import { saveSnapshot } from "@/lib/data/snapshots";
 import { daysBetween, todayIso } from "@/lib/dates";
 import {
   calculateYearlyCosts,
+  classesOf,
   convertToBase,
   dec,
   listDividends,
   rebuildHistory,
+  replayClasses,
   trustedRates,
   sum,
   ZERO,
+  type AssetType,
+  type ClassKey,
+  type ClassTotals,
   type PortfolioSummary,
   type TransactionType,
 } from "@/lib/finance";
@@ -75,7 +81,14 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-const toPoint = (date: string, summary: PortfolioSummary): HistoryPoint => ({
+const toClassPoints = (totals: ClassTotals, cash: { toString(): string }): HistoryPoint["classes"] => ({
+  ...(Object.fromEntries(
+    Object.entries(totals).map(([key, t]) => [key, { value: t.value.toNumber(), cost: t.cost.toNumber() }]),
+  ) as Partial<Record<ClassKey, ClassPoint>>),
+  CASH: { value: Number(cash), cost: null },
+});
+
+const toPoint = (date: string, summary: PortfolioSummary, typeOf: ReadonlyMap<string, AssetType>): HistoryPoint => ({
   date,
   netWorth: summary.netWorth.toNumber(),
   withoutReturn: summary.netWorth.minus(summary.totalReturn).toNumber(),
@@ -83,6 +96,7 @@ const toPoint = (date: string, summary: PortfolioSummary): HistoryPoint => ({
   cash: summary.cash.toNumber(),
   bitcoin: summary.valueByType.BITCOIN.toNumber(),
   pension: summary.valueByType.PENSION_FUND.toNumber(),
+  classes: toClassPoints(classesOf(summary, typeOf), summary.cash),
 });
 
 export default async function DashboardPage() {
@@ -121,10 +135,10 @@ export default async function DashboardPage() {
   const noted = transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note }));
   // Dienos iki pirmo įrašo atkuriamos iš operacijų. Kito turto ir skolų praeities vertės nežinomos, todėl neįtraukiamos.
   const firstRecorded = snapshots.map((s) => s.snapshot_date).sort()[0] ?? today;
-  const [priceHistory, rateHistory] = await Promise.all([
-    listPriceHistory(session, firstRecorded),
-    listRateHistory(session, firstRecorded),
-  ]);
+  const [allPrices, allRates] = await Promise.all([listPriceHistory(session, today), listRateHistory(session, today)]);
+  const priceHistory = allPrices.filter((p) => p.price_date < firstRecorded);
+  const rateHistory = allRates.filter((r) => r.rate_date < firstRecorded);
+  const typeOf = new Map(assets.map((a) => [a.id, a.type]));
   const rebuilt = rebuildHistory({
     baseCurrency: currency,
     accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash })),
@@ -141,9 +155,18 @@ export default async function DashboardPage() {
     end: firstRecorded,
   });
 
-  const recorded: HistoryPoint[] = snapshots
-    .filter((s) => s.snapshot_date < today)
-    .map((s) => ({
+  const recordedDays = snapshots.filter((s) => s.snapshot_date < today);
+  // Dienos kopijoje saugoma tik bendra investicijų suma, todėl klasės suskaičiuojamos iš tos dienos kainų.
+  const recordedClasses = replayClasses({
+    baseCurrency: currency,
+    assets,
+    transactions: noted,
+    prices: allPrices.map((p) => ({ assetId: p.asset_id, price: p.price, currency: p.currency, date: p.price_date, source: p.source })),
+    rates: allRates.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date })),
+    dates: recordedDays.map((s) => s.snapshot_date),
+  });
+  const recorded: HistoryPoint[] = recordedDays
+    .map((s, i) => ({
       date: s.snapshot_date,
       netWorth: Number(s.net_worth),
       withoutReturn: dec(s.net_worth).minus(dec(s.total_return)).toNumber(),
@@ -151,11 +174,12 @@ export default async function DashboardPage() {
       cash: Number(s.cash_value),
       bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
       pension: s.pension_value === null ? null : Number(s.pension_value),
+      classes: toClassPoints(recordedClasses[i]!, s.cash_value),
     }));
   const history: HistoryPoint[] = [
-    ...rebuilt.map((r) => ({ ...toPoint(r.date, r.summary), isRebuilt: true })),
+    ...rebuilt.map((r) => ({ ...toPoint(r.date, r.summary, typeOf), isRebuilt: true })),
     ...recorded,
-    ...(summary.isComplete ? [toPoint(today, summary)] : []),
+    ...(summary.isComplete ? [toPoint(today, summary, typeOf)] : []),
   ];
 
   const open = summary.positions.filter((p) => p.quantity.gt(0));
@@ -249,6 +273,8 @@ export default async function DashboardPage() {
             )}
           </Card>
         </div>
+
+        <ClassCharts />
       </PeriodProvider>
 
       <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">

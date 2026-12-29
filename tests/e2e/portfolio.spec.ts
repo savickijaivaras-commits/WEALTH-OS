@@ -65,10 +65,22 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   expect(plain(await page.getByTestId("net-worth").innerText())).toBe("10 864,00 €");
   expect(await stat("Bitcoin")).toContain("4 500,00 €");
   expect(await stat("Pensijų fondai")).toContain("1 600,00 €");
+  const periods = page.getByRole("group", { name: "Laikotarpis", exact: true });
   for (const period of ["1M", "3M", "6M", "1Y", "3Y", "ALL"]) {
-    await page.getByRole("button", { name: period, exact: true }).click();
-    await expect(page.getByRole("button", { name: period, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await periods.getByRole("button", { name: period, exact: true }).click();
+    await expect(periods.getByRole("button", { name: period, exact: true })).toHaveAttribute("aria-pressed", "true");
   }
+  // Kiekviena turima klasė turi savo grafiką: vertė, investuota suma ir skirtumas.
+  await expect(page.getByTestId(/^class-/)).toHaveCount(5);
+  const classCard = async (key: string) => plain(await page.getByTestId(`class-${key}`).innerText());
+  expect(await classCard("BITCOIN")).toMatch(/4 500,00 €[^]*\+500,00 € \(\+12,5 %\)[^]*4 000 €/);
+  expect(await classCard("ETF")).toMatch(/650,00 €[^]*\+149,00 €/);
+  expect(await classCard("CASH")).toContain("3 754,00 €");
+  await expect(page.getByTestId("class-BITCOIN").locator("svg.recharts-surface")).toBeVisible();
+  const classPeriods = page.getByRole("group", { name: "Turto klasių laikotarpis" });
+  await classPeriods.getByRole("button", { name: "3M" }).click();
+  await expect(periods.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
+  await classPeriods.getByRole("button", { name: "ALL" }).click();
   // Paskirstymas nuo 10 864: AAPL 360, BTC 4500, VWCE 650, PF 1600, pinigai 3754.
   await expect(page.getByTestId("allocation-ring").locator("canvas")).toBeVisible();
   await expect(page.getByText("Visas turtas")).toBeVisible();

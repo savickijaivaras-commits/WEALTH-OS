@@ -1,11 +1,9 @@
 "use client";
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PERIODS } from "@/lib/finance/period";
 import { DividendStrip } from "./dividend-strip";
 import { formatAxis, formatMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { usePeriod, type HistoryPoint } from "./period";
+import { PeriodPicker, usePeriod, type HistoryPoint } from "./period";
 
 const SERIES = [
   { key: "netWorth", label: "Grynasis turtas", color: "var(--series-main)" },
@@ -28,7 +26,7 @@ function Values({ point, currency }: { point: HistoryPoint; currency: string }) 
 }
 
 export function GrowthChart() {
-  const { period, setPeriod, points, dividends, total, currency } = usePeriod();
+  const { points, dividends, total, currency } = usePeriod();
   const [first, last] = [points[0], points.at(-1)];
   const rebuiltUntil = points.findLast((p) => p.isRebuilt)?.date;
   const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -119,22 +117,7 @@ export function GrowthChart() {
         </p>
       )}
 
-      <div role="group" aria-label="Laikotarpis" className="mt-4 flex gap-1.5">
-        {PERIODS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={p === period}
-            onClick={() => setPeriod(p)}
-            className={cn(
-              "h-11 flex-1 rounded-full text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              p === period ? "bg-foreground text-background" : "bg-muted hover:bg-accent",
-            )}
-          >
-            {p}
-          </button>
-        ))}
-      </div>
+      <PeriodPicker label="Laikotarpis" className="mt-4" />
 
       {points.length > 1 && (
         <details className="mt-3 text-sm">

@@ -10,3 +10,4 @@ export * from "./prices";
 export * from "./period";
 export * from "./summary";
 export * from "./history";
+export * from "./classes";

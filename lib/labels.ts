@@ -31,6 +31,17 @@ export const ALLOCATION_LABELS: Record<AllocationKey, string> = {
   OTHER: "Kitas turtas",
 };
 
+/** Spalva priklauso nuo turto rūšies, ne nuo vietos sąraše. */
+export const ALLOCATION_COLORS: Record<AllocationKey, string> = {
+  STOCK: "#f1e6da",
+  BITCOIN: "#ff4a17",
+  ETF: "#7f8796",
+  CRYPTO: "#ffb27a",
+  PENSION_FUND: "#4d5264",
+  CASH: "#8c2c12",
+  OTHER: "#d6a03c",
+};
+
 export const ACCOUNT_LABELS: Record<(typeof ACCOUNT_TYPES)[number], string> = {
   BROKERAGE: "Brokeris",
   BANK: "Bankas",

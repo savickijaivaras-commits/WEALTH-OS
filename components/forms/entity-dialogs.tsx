@@ -183,10 +183,10 @@ export function OtherAssetDialog({ record, currency = "EUR", ...trigger }: Entit
     <RecordDialog
       {...trigger}
       editing={Boolean(record)}
-      title={record ? "Redaguoti turtą" : "Kitas turtas"}
+      title={record ? "Redaguoti turtą" : "Auksas-Numizmatika"}
       schema={otherAssetSchema}
       action={(values) => saveOtherAsset(record?.id ?? null, values)}
-      defaultValues={record?.values ?? { name: "", category: "REAL_ESTATE", value: "", currency, valuedAt: todayIso() }}
+      defaultValues={record?.values ?? { name: "", category: "PRECIOUS_METAL", value: "", currency, valuedAt: todayIso() }}
       fields={[
         { name: "name", label: "Pavadinimas" },
         { name: "category", label: "Kategorija", kind: "select", options: toOptions(OTHER_ASSET_LABELS) },

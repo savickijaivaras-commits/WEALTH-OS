@@ -320,7 +320,7 @@ export default async function DashboardPage() {
           <dl>
             <Row label="Investicijos">{money(summary.portfolioValue)}</Row>
             <Row label="Pinigų likučiai"><Change value={summary.cash} currency={currency} /></Row>
-            <Row label="Kitas turtas"><Change value={summary.otherAssets} currency={currency} /></Row>
+            <Row label="Auksas-Numizmatika"><Change value={summary.otherAssets} currency={currency} /></Row>
             <Row label="Įsipareigojimai"><Change value={summary.liabilities.negated()} currency={currency} /></Row>
             <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>
           </dl>

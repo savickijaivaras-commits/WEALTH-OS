@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { LIABILITY_LABELS, OTHER_ASSET_LABELS } from "@/lib/labels";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Kitas turtas ir skolos" };
+export const metadata: Metadata = { title: "Auksas-Numizmatika ir skolos" };
 
 function Item({ name, detail, value, children }: { name: string; detail: string; value: string; children: ReactNode }) {
   return (
@@ -34,15 +34,15 @@ export default async function WealthPage() {
 
   return (
     <>
-      <PageHeader title="Kitas turtas ir skolos" />
+      <PageHeader title="Auksas-Numizmatika ir skolos" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle>Kitas turtas</CardTitle>
+            <CardTitle>Auksas-Numizmatika</CardTitle>
             <OtherAssetDialog trigger="Pridėti turtą" variant="outline" currency={currency} />
           </CardHeader>
           {otherAssets.length === 0 ? (
-            <Empty title="Kito turto nėra">Nekilnojamasis turtas, automobilis, auksas ar suteikta paskola.</Empty>
+            <Empty title="Įrašų dar nėra">Auksas, sidabras, monetos ar banknotai. Čia galima įrašyti ir kitą turtą.</Empty>
           ) : (
             <ul>
               {otherAssets.map((a) => (

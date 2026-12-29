@@ -25,7 +25,7 @@ const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/transactions", label: "Operacijos", icon: ArrowLeftRight },
   { href: "/dividends", label: "Dividendai", icon: HandCoins },
   { href: "/accounts", label: "Sąskaitos", icon: Landmark },
-  { href: "/wealth", label: "Kitas turtas ir skolos", icon: House },
+  { href: "/wealth", label: "Auksas-Numizmatika", icon: House },
   { href: "/prices", label: "Kainos", icon: Tags },
   { href: "/import", label: "CSV importas", icon: FileUp },
   { href: "/settings", label: "Nustatymai", icon: Settings },

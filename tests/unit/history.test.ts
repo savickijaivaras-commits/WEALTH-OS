@@ -55,6 +55,14 @@ describe("Turto istorija", () => {
     expect(february!.summary.portfolioValue.toString()).toBe("1000");
   });
 
+  it("kriptovaliutos atlygis kainos nenutraukia ir mėnesių nepraranda", () => {
+    const points = rebuild(
+      [buy("2026-01-10", "a", "10", "100"), tx("ADJUSTMENT", "2026-02-10", { assetId: "a", quantity: "1" })],
+      { assets: [{ id: "a", type: "CRYPTO" }], end: "2026-03-15" },
+    );
+    expect(points.map((p) => [p.date, p.summary.portfolioValue.toString()])).toEqual([["2026-01-31", "1000"], ["2026-02-28", "1100"]]);
+  });
+
   it("mėnesius, kurių įvertinti negalima, praleidžia", () => {
     expect(rebuild([tx("ADJUSTMENT", "2026-01-10", { assetId: "a", quantity: "5", amount: "100" })])).toEqual([]);
   });

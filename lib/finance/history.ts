@@ -33,8 +33,12 @@ export function monthEnds(start: string, end: string): string[] {
   }
 }
 
-/** Akcijų padalijimas keičia kiekį be sumos, todėl kainos prieš jį ir po jo nepalyginamos. */
-const isSplit = (t: FinanceTransaction) => t.type === "ADJUSTMENT" && t.assetId !== null && dec(t.amount).isZero() && !dec(t.quantity).isZero();
+/**
+ * Akcijų padalijimas keičia kiekį be sumos, todėl kainos prieš jį ir po jo nepalyginamos.
+ * Kriptovaliutos ir pensijų fondai nedalijami: ten toks įrašas yra atlygis ar korekcija, o kaina nesikeičia.
+ */
+const isSplit = (t: FinanceTransaction, splittable: ReadonlySet<string>) =>
+  t.type === "ADJUSTMENT" && t.assetId !== null && splittable.has(t.assetId) && dec(t.amount).isZero() && !dec(t.quantity).isZero();
 
 /**
  * Kursai, tinkami istorijai. Importuojant įrašyti kursai (TRANSACTION) gali būti likę iš senų failų ir apytiksliai,
@@ -75,6 +79,7 @@ export function rebuildHistory(input: HistoryInput): { date: string; summary: Po
     else quotes.set(assetId, [quote]);
   };
   const splits = new Map<string, string[]>();
+  const splittable = new Set(input.assets.filter((a) => a.type === "STOCK" || a.type === "ETF").map((a) => a.id));
   const rates = new Map<string, Map<string, DecimalInput>>();
   const addRate = (currency: string, date: string, rate: DecimalInput) => {
     const known = rates.get(currency) ?? new Map<string, DecimalInput>();
@@ -86,7 +91,7 @@ export function rebuildHistory(input: HistoryInput): { date: string; summary: Po
     if (!t.assetId) continue;
     if ((t.type === "BUY" || t.type === "SELL") && t.price !== null) {
       addQuote(t.assetId, { date: t.tradeDate, value: t.price, currency: t.currency });
-    } else if (isSplit(t)) {
+    } else if (isSplit(t, splittable)) {
       splits.set(t.assetId, [...(splits.get(t.assetId) ?? []), t.tradeDate]);
     }
   }

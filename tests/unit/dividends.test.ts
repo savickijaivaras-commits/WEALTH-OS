@@ -3,6 +3,8 @@ import { addMonths } from "@/lib/dates";
 import {
   calculateDividendPositions,
   calculateDividendYears,
+  calculatePositionReturn,
+  calculateReceivedDividends,
   dec,
   explainIncomeChange,
   listDividends,
@@ -133,5 +135,31 @@ describe("Dividendai", () => {
     expect([addMonths("2026-08-31", 1), addMonths("2026-11-30", 3), addMonths("2024-02-29", -12)]).toEqual([
       "2026-09-30", "2027-02-28", "2023-02-28",
     ]);
+  });
+
+  it("gautus dividendus sudeda per visą laiką, atėmus mokestį ir pridėjus jo pataisas", () => {
+    const transactions = [
+      noted(buy("2024-01-02", "a", "100", "10", usd)),
+      dividend("2024-03-10", "a", "100", "1", { tax: "15" }),
+      dividend("2025-03-10", "a", "100", "1", { tax: "15" }),
+      dividend("2025-03-10", "b", "10", "1"),
+      noted(tx("ADJUSTMENT", "2025-01-01", { amount: "10", ...usd }), "AAA(US0000000010) Cash Dividend USD 1 per Share - US Tax (už 2024-03-10)"),
+    ];
+    const received = calculateReceivedDividends(listDividends(transactions), listTaxCorrections(transactions), [
+      { id: "a", symbol: "AAA" }, { id: "b", symbol: "BBB" }, { id: "c", symbol: "CCC" },
+    ]);
+    // a: (85 + 85 + 10) × 0,9; b: 10 × 0,9; c dividendų nemokėjo.
+    expect([...received].map(([id, value]) => [id, value.toString()])).toEqual([["a", "162"], ["b", "9"]]);
+  });
+
+  it("dividendai sumažina arba panaikina kainos kritimo nuostolį", () => {
+    const base = { totalPurchased: dec("1000"), realizedPnL: dec("0") };
+    const result = calculatePositionReturn({ ...base, unrealizedPnL: dec("-120") }, dec("150"))!;
+    expect([result.value, result.percent].map(String)).toEqual(["30", "3"]);
+    expect(calculatePositionReturn({ ...base, unrealizedPnL: dec("-120"), realizedPnL: dec("20") }, dec("50"))!.value.toString()).toBe("-50");
+  });
+
+  it("be rinkos vertės rezultato su dividendais nespėja", () => {
+    expect(calculatePositionReturn({ totalPurchased: dec("1000"), realizedPnL: dec("0"), unrealizedPnL: null }, dec("150"))).toBeNull();
   });
 });

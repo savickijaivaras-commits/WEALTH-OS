@@ -104,6 +104,39 @@ export function listTaxCorrections(transactions: readonly DividendTransaction[])
   });
 }
 
+/** Per visą laiką į rankas gauti dividendai pagal turtą. Dividendų nemokėjusio turto sąraše nėra. */
+export function calculateReceivedDividends(
+  payments: readonly DividendPayment[],
+  corrections: readonly TaxCorrection[],
+  assets: readonly { id: string; symbol: string }[],
+): Map<string, Decimal> {
+  return new Map(
+    assets.flatMap(({ id, symbol }): [string, Decimal][] => {
+      const own = payments.filter((p) => p.assetId === id);
+      if (own.length === 0) return [];
+      const corrected = corrections.filter((c) => c.symbol === symbol).map((c) => c.amountBase);
+      return [[id, sum([...own.map((p) => p.netBase), ...corrected])]];
+    }),
+  );
+}
+
+/**
+ * Visas pozicijos rezultatas: kainos pokytis, parduotos dalies pelnas ir dividendai.
+ * Procentai – nuo visų pirkimų sumos, nes dividendai gauti ir už jau parduotas akcijas.
+ * null – rinkos vertė nežinoma.
+ */
+export function calculatePositionReturn(
+  position: Pick<Position, "realizedPnL" | "totalPurchased"> & { unrealizedPnL: Decimal | null },
+  dividends: Decimal,
+): { value: Decimal; percent: Decimal | null } | null {
+  if (!position.unrealizedPnL) return null;
+  const value = position.unrealizedPnL.plus(position.realizedPnL).plus(dividends);
+  return {
+    value,
+    percent: position.totalPurchased.gt(0) ? value.div(position.totalPurchased).times(100) : null,
+  };
+}
+
 export interface DividendYear {
   year: string;
   gross: Decimal;
@@ -263,6 +296,11 @@ export function calculateDividendPositions(input: {
   today: string;
 }): DividendPosition[] {
   const { today } = input;
+  const received = calculateReceivedDividends(
+    input.payments,
+    input.corrections,
+    input.positions.map((p) => ({ id: p.assetId, symbol: p.symbol })),
+  );
   return input.positions
     .flatMap((position): DividendPosition[] => {
       const own = input.payments.filter((p) => p.assetId === position.assetId);
@@ -317,10 +355,7 @@ export function calculateDividendPositions(input: {
         forwardNet,
         yieldOnCost: ratio(position.costBasis),
         currentYield: ratio(position.marketValue),
-        receivedNet: sum([
-          ...own.map((p) => p.netBase),
-          ...input.corrections.filter((c) => c.symbol === position.symbol).map((c) => c.amountBase),
-        ]),
+        receivedNet: received.get(position.assetId) ?? ZERO,
         expected:
           forwardGross?.gt(0) && forwardNet
             ? Array.from({ length: count }, (_, i) => {

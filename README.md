@@ -106,6 +106,7 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
 - **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.
 - **Dividendai** – yield on cost = 12 mėn. prognozė prieš mokesčius ÷ savikaina. Prognozė = naujausia išmoka už akciją (svyruojančiai – 12 mėn. vidurkis) × išmokų skaičius per metus × turimas kiekis.
+- **Rezultatas su dividendais** (prie pozicijos) = nerealizuotas + realizuotas + per visą laiką į rankas gauti dividendai. Procentai – nuo visų tos pozicijos pirkimų sumos.
 - **Grynasis turtas** = investicijos + pinigai + kitas turtas − skolos.
 - **ADJUSTMENT** su turtu keičia kiekį, o savikaina lieka (akcijų padalijimas). Nurašius visą kiekį, savikaina tampa nuostoliu. Be turto – koreguoja pinigų likutį.
 - **Pinigų likutis** – naujausias rankinis likutis ir vėlesnės operacijos. Sąskaitose, kur skaičiavimas iš operacijų išjungtas, galioja tik rankinis likutis.

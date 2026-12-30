@@ -47,6 +47,14 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
     await save(page);
   }
 
+  // Prie dividendus mokėjusios pozicijos: nerealizuotas 149 + realizuotas 98 + dividendai 17 = 264 nuo 1002.
+  await page.goto("/investments");
+  await expect(page.getByTestId("position-VWCE")).toBeVisible();
+  const position = async (symbol: string) => plain(await page.getByTestId(`position-${symbol}`).innerText());
+  expect(await position("VWCE")).toMatch(/\+149,00 € \(\+29,7 %\)\s+Su dividendais ir pardavimais\s+\+264,00 € \(\+26,3 %\)/);
+  expect(await position("VWCE")).toMatch(/Gauta dividendų\s+\+17,00 €/);
+  expect(await position("BTC")).not.toMatch(/dividend/i);
+
   await page.goto("/dashboard");
   const stat = async (label: string) => plain(await page.getByTestId(`stat-${label}`).innerText());
   // Pinigai: 10000 − 1002 − 4000 − 1500 + 599 + 17 = 4114 EUR ir −400 USD × 0,9 = 3754

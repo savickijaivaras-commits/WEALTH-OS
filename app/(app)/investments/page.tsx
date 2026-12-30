@@ -8,8 +8,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Warning } from "@/components/ui/notice";
 import { accountOptions, assetOptions } from "@/lib/data/options";
-import { loadPortfolio } from "@/lib/data/queries";
-import { ASSET_TYPES } from "@/lib/finance";
+import { loadPortfolio, toFinanceTransaction } from "@/lib/data/queries";
+import { ASSET_TYPES, calculateReceivedDividends, listDividends, listTaxCorrections } from "@/lib/finance";
 import { formatMoney } from "@/lib/format";
 import { ASSET_LABELS } from "@/lib/labels";
 import { requireSession } from "@/lib/session";
@@ -18,10 +18,12 @@ export const metadata: Metadata = { title: "Investicijos" };
 
 export default async function InvestmentsPage() {
   const session = await requireSession();
-  const { accounts, assets, summary } = await loadPortfolio(session);
+  const { accounts, assets, transactions, summary } = await loadPortfolio(session);
   const baseCurrency = session.workspace.baseCurrency;
   const options = { accounts: accountOptions(accounts), assets: assetOptions(assets), baseCurrency };
   const positions = new Map(summary.positions.map((p) => [p.assetId, p]));
+  const noted = transactions.map((t) => ({ ...toFinanceTransaction(t), note: t.note }));
+  const dividends = calculateReceivedDividends(listDividends(noted), listTaxCorrections(noted), assets);
 
   return (
     <>
@@ -57,7 +59,7 @@ export default async function InvestmentsPage() {
                   {formatMoney(summary.valueByType[type].toString(), baseCurrency)}
                 </span>
               </CardHeader>
-              <PositionsList assets={group} positions={positions} options={options} />
+              <PositionsList assets={group} positions={positions} dividends={dividends} options={options} />
             </Card>
           );
         })}

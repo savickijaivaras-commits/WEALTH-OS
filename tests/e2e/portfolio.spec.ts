@@ -265,3 +265,30 @@ test("turto pavadinimas užpildomas pagal simbolį", async ({ page }) => {
   await save(page);
   await expect(page.getByTestId("position-SPYL")).toContainText("Mano fondas");
 });
+
+test("grynieji ir brokerio pinigai apžvalgoje rodomi atskirai pagal vietą", async ({ page }) => {
+  await registerUser(page);
+  await addAccount(page, "Brokeris");
+  await addTransaction(page, "Įmoka", { Data: "2026-01-02", Suma: "500" });
+
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: "Sąskaita", exact: true }).click();
+  await page.getByLabel("Pavadinimas").fill("Grynieji");
+  await page.getByLabel("Tipas").selectOption({ label: "Grynieji" });
+  await page.getByLabel("Pinigų likutį skaičiuoti iš operacijų").uncheck();
+  await save(page);
+  await page.getByRole("button", { name: "Likutis", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Sąskaita").selectOption({ label: "Grynieji" });
+  await page.getByRole("dialog").getByLabel("Likutis").fill("2 000");
+  await save(page);
+  await expect.poll(async () => plain(await page.getByTestId("cash-Grynieji").innerText())).toBe("2 000,00 €");
+
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("cash-place")).toHaveCount(2);
+  // Kol puslapis siunčiamas dalimis, nematomo turinio innerText neturi eilučių.
+  await expect(page.getByTestId("cash-place").first()).toBeVisible();
+  const places = (await page.getByTestId("cash-place").allInnerTexts()).map((t) => plain(t).replace(/\s+/g, " "));
+  expect(places).toEqual(["Grynieji 2 000,00 €", "Brokeris 500,00 €"]);
+  expect(plain(await page.getByTestId("net-worth").innerText())).toBe("2 500,00 €");
+  await page.getByTestId("cash-place").first().locator("xpath=../..").screenshot({ path: test.info().outputPath("pinigai.png") });
+});

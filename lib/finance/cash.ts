@@ -1,4 +1,5 @@
 import { dec, ZERO, type Decimal, type DecimalInput } from "./decimal";
+import { convertToBase, type Rates } from "./fx";
 import type { FinanceTransaction } from "./types";
 
 export interface CashAccount {
@@ -81,4 +82,25 @@ export function calculateCashBalances(
     });
   }
   return [...balances.values()];
+}
+
+/**
+ * Sąskaitų pinigai bazine valiuta, didžiausi pirmi. Nulinės sąskaitos praleidžiamos.
+ * null – bent vienai sąskaitos valiutai trūksta kurso.
+ */
+export function cashByAccount(
+  balances: readonly CashBalance[],
+  baseCurrency: string,
+  rates: Rates,
+): { accountId: string; value: Decimal | null }[] {
+  const totals = new Map<string, Decimal | null>();
+  for (const { accountId, currency, balance } of balances) {
+    if (balance.isZero()) continue;
+    const converted = convertToBase(balance, currency, baseCurrency, rates);
+    const current = totals.get(accountId);
+    totals.set(accountId, converted === null || current === null ? null : (current ?? ZERO).plus(converted));
+  }
+  return [...totals]
+    .map(([accountId, value]) => ({ accountId, value }))
+    .sort((a, b) => (b.value ?? ZERO).comparedTo(a.value ?? ZERO));
 }

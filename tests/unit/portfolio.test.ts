@@ -10,6 +10,7 @@ import {
   calculateRealizedPnL,
   calculateTotalReturn,
   calculateUnrealizedPnL,
+  cashByAccount,
   convertToBase,
   dec,
   filterByPeriod,
@@ -262,4 +263,25 @@ describe("skaičių įvedimas", () => {
   it.each(["", "abc", "1,2,3", "1.23.4", "1,23.456,7", "NaN", "1e5", "12,34.5"])("atmeta „%s“", (raw) =>
     expect(parseDecimalInput(raw)).toBeNull(),
   );
+});
+
+describe("cashByAccount", () => {
+  const balance = (accountId: string, currency: string, amount: string) => ({ accountId, currency, balance: dec(amount) });
+
+  it("sudeda sąskaitos valiutas, rikiuoja nuo didžiausios ir praleidžia nulines", () => {
+    const result = cashByAccount(
+      [balance("ibkr", "EUR", "100"), balance("ibkr", "USD", "200"), balance("home", "EUR", "2000"), balance("empty", "EUR", "0")],
+      "EUR",
+      new Map([["USD", "0.9"]]),
+    );
+    expect(result.map((r) => [r.accountId, r.value?.toString()])).toEqual([["home", "2000"], ["ibkr", "280"]]);
+  });
+
+  it("be kurso sumos nespėja, kad ir kokia būtų valiutų tvarka", () => {
+    const eur = balance("ibkr", "EUR", "100");
+    const usd = balance("ibkr", "USD", "200");
+    for (const order of [[eur, usd], [usd, eur]]) {
+      expect(cashByAccount(order, "EUR", new Map())).toEqual([{ accountId: "ibkr", value: null }]);
+    }
+  });
 });

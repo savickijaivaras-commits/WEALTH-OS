@@ -33,6 +33,7 @@ import { saveSnapshot } from "@/lib/data/snapshots";
 import { addDays, daysBetween, todayIso } from "@/lib/dates";
 import {
   calculateYearlyCosts,
+  cashByAccount,
   classesOf,
   convertToBase,
   dec,
@@ -238,6 +239,7 @@ export default async function DashboardPage() {
         .map((c) => convertToBase(c.balance, c.currency, currency, rates) ?? ZERO),
     ).lt(0),
   );
+  const cashPlaces = cashByAccount(summary.cashBalances, currency, rates);
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const symbol = new Map(assets.map((a) => [a.id, a.symbol]));
   const dividends = listDividends(noted).map((d) => ({
@@ -345,6 +347,12 @@ export default async function DashboardPage() {
           <dl>
             <Row label="Investicijos">{money(summary.portfolioValue)}</Row>
             <Row label="Pinigų likučiai"><Change value={summary.cash} currency={currency} /></Row>
+            {cashPlaces.map((c) => (
+              <div key={c.accountId} className="flex items-baseline justify-between gap-4 pb-2 pl-4 text-sm text-muted-foreground" data-testid="cash-place">
+                <dt className="min-w-0 truncate">{accountName.get(c.accountId)}</dt>
+                <dd className="text-right whitespace-nowrap tabular-nums">{c.value ? money(c.value) : "Nėra kurso"}</dd>
+              </div>
+            ))}
             <Row label="Auksas-Numizmatika"><Change value={summary.otherAssets} currency={currency} /></Row>
             <Row label="Įsipareigojimai"><Change value={summary.liabilities.negated()} currency={currency} /></Row>
             <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>

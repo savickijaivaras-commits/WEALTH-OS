@@ -1,6 +1,7 @@
 import { calculateCashBalances, type CashAccount, type CashBalance, type ManualCashBalance } from "./cash";
 import { dec, sum, ZERO, type Decimal, type DecimalInput } from "./decimal";
 import { convertToBase, type Rates } from "./fx";
+import { loansInvested } from "./loans";
 import {
   calculateAssetAllocation,
   calculateIncomeAndFees,
@@ -35,7 +36,7 @@ export interface PortfolioInput {
   liabilities: readonly MoneyItem[];
 }
 
-export type AllocationKey = AssetType | "CASH" | "OTHER";
+export type AllocationKey = AssetType | "CASH" | "LOAN" | "OTHER";
 
 export interface PositionView extends Position {
   /** null – rinkos vertė nežinoma. */
@@ -57,7 +58,12 @@ export interface PortfolioSummary {
   totalReturn: Decimal;
   totalReturnPercent: Decimal | null;
   netContributions: Decimal;
+  /** Be sutelktinio financavimo platformų. */
   cash: Decimal;
+  /** Sutelktinio financavimo platformų vertė su palūkanomis. */
+  loans: Decimal;
+  /** Į platformas įmokėta suma, atėmus išėmimus. */
+  loansInvested: Decimal;
   cashBalances: CashBalance[];
   otherAssets: Decimal;
   liabilities: Decimal;
@@ -106,7 +112,15 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
   });
 
   const cashBalances = calculateCashBalances(input.accounts, transactions, input.cashBalances);
-  const cash = toBase(cashBalances.map((c) => ({ value: c.balance, currency: c.currency })));
+  const platformIds = new Set(input.accounts.filter((a) => a.isPlatform).map((a) => a.id));
+  const balanceOf = (isPlatform: boolean) =>
+    toBase(
+      cashBalances
+        .filter((c) => platformIds.has(c.accountId) === isPlatform)
+        .map((c) => ({ value: c.balance, currency: c.currency })),
+    );
+  const cash = balanceOf(false);
+  const loans = balanceOf(true);
   const otherAssets = toBase(input.otherAssets);
   const liabilities = toBase(input.liabilities);
 
@@ -125,7 +139,7 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
   }
 
   return {
-    netWorth: calculateNetWorth({ portfolioValue: portfolio.value, cash, otherAssets, liabilities }),
+    netWorth: calculateNetWorth({ portfolioValue: portfolio.value, cash, loans, otherAssets, liabilities }),
     portfolioValue: portfolio.value,
     investedCapital: calculateInvestedCapital(positions),
     unrealizedPnL: unrealized.value,
@@ -137,6 +151,8 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
     totalReturnPercent: totalReturn.percent,
     netContributions: calculateNetContributions(transactions),
     cash,
+    loans,
+    loansInvested: loansInvested(transactions, platformIds),
     cashBalances,
     otherAssets,
     liabilities,
@@ -144,6 +160,7 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
     allocation: calculateAssetAllocation<AllocationKey>([
       ...(Object.entries(valueByType) as [AssetType, Decimal][]).map(([key, value]) => ({ key, value })),
       { key: "CASH", value: cash },
+      { key: "LOAN", value: loans },
       { key: "OTHER", value: otherAssets },
     ]),
     positions: positions.map((p) => ({

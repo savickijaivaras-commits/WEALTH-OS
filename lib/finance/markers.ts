@@ -1,8 +1,9 @@
 import { dec } from "./decimal";
+import { isInterest } from "./loans";
 import type { ClassKey } from "./classes";
 import type { AssetType, FinanceTransaction } from "./types";
 
-export type MarkerKind = "BUY" | "SELL" | "DIVIDEND" | "DEPOSIT" | "WITHDRAWAL";
+export type MarkerKind = "BUY" | "SELL" | "DIVIDEND" | "INTEREST" | "DEPOSIT" | "WITHDRAWAL";
 
 /** Grafike žymima operacija. */
 export interface OperationMarker {
@@ -15,17 +16,22 @@ export interface OperationMarker {
   classKey: ClassKey;
 }
 
-/** Mokesčiai ir korekcijos grafike nežymimi: jie nėra vartotojo sandoriai. */
+/** Mokesčiai ir korekcijos, išskyrus sutelktinio financavimo palūkanas, grafike nežymimi: jie nėra vartotojo sandoriai. */
 export function listMarkers(
   transactions: readonly FinanceTransaction[],
   assets: readonly { id: string; symbol: string; type: AssetType }[],
+  platformIds: ReadonlySet<string> = new Set(),
 ): OperationMarker[] {
   const assetOf = new Map(assets.map((a) => [a.id, a]));
   return transactions.flatMap((t): OperationMarker[] => {
     const fx = dec(t.fxRate);
     const base = { date: t.tradeDate };
+    const isPlatform = platformIds.has(t.accountId);
+    if (isPlatform && isInterest(t)) {
+      return [{ ...base, kind: "INTEREST", name: "", amount: dec(t.amount).times(fx).toNumber(), classKey: "LOAN" }];
+    }
     if (t.type === "DEPOSIT" || t.type === "WITHDRAWAL") {
-      return [{ ...base, kind: t.type, name: "", amount: dec(t.amount).times(fx).toNumber(), classKey: "CASH" }];
+      return [{ ...base, kind: t.type, name: "", amount: dec(t.amount).times(fx).toNumber(), classKey: isPlatform ? "LOAN" : "CASH" }];
     }
     const asset = t.assetId ? assetOf.get(t.assetId) : undefined;
     if (!asset || (t.type !== "BUY" && t.type !== "SELL" && t.type !== "DIVIDEND")) return [];

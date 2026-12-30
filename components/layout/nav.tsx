@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Building2,
   ArrowLeftRight,
   ChartNoAxesCombined,
   FileUp,
@@ -26,6 +27,7 @@ const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dividends", label: "Dividendai", icon: HandCoins },
   { href: "/accounts", label: "Sąskaitos", icon: Landmark },
   { href: "/wealth", label: "Auksas-Numizmatika", icon: Coins },
+  { href: "/crowdfunding", label: "Sutelktinis financavimas", icon: Building2 },
   { href: "/prices", label: "Kainos", icon: Tags },
   { href: "/import", label: "CSV importas", icon: FileUp },
   { href: "/settings", label: "Nustatymai", icon: Settings },

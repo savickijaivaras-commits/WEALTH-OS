@@ -29,7 +29,7 @@ function Values({ point, currency }: { point: HistoryPoint; currency: string }) 
 export function GrowthChart() {
   const { points, dividends, markers, total, currency } = usePeriod();
   // Dividendai ateina beveik kas mėnesį ir turi savo stulpelius po grafiku, todėl iš pradžių paslėpti.
-  const operations = useMarkers(markers.filter((m) => m.classKey !== "CASH"), ["DIVIDEND"]);
+  const operations = useMarkers(markers.filter((m) => m.classKey !== "CASH"), ["DIVIDEND", "INTEREST"]);
   const [first, last] = [points[0], points.at(-1)];
   const rebuiltUntil = points.findLast((p) => p.isRebuilt)?.date;
   const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };

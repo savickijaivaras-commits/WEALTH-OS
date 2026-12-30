@@ -132,7 +132,7 @@ export function ImportForm({ accounts, assets }: Pick<CsvContext, "accounts" | "
                   <tr key={line} className="border-b last:border-0">
                     <td className="px-3 py-2 whitespace-nowrap tabular-nums">{input.tradeDate}</td>
                     <td className="px-3 py-2">{TRANSACTION_LABELS[input.type]}</td>
-                    <td className="px-3 py-2">{symbol ?? "–"}</td>
+                    <td className="px-3 py-2">{symbol ?? input.note ?? "–"}</td>
                     <td className="px-3 py-2 tabular-nums">{input.quantity ? formatQuantity(input.quantity) : "–"}</td>
                     <td className="px-3 py-2 whitespace-nowrap tabular-nums">
                       {input.price ?? input.amount ? formatPrice((input.price ?? input.amount)!, input.currency) : "–"}

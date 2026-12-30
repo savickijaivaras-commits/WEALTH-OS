@@ -5,6 +5,8 @@ import type { FinanceTransaction } from "./types";
 export interface CashAccount {
   id: string;
   trackCash: boolean;
+  /** Sutelktinio financavimo platforma: likutis yra investicija, o ne laisvi pinigai. */
+  isPlatform?: boolean;
 }
 
 /** Vartotojo patvirtintas likutis asOf dienos pabaigoje. */

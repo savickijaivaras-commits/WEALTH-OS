@@ -11,6 +11,7 @@ const KINDS: Record<MarkerKind, { label: string; color: string; hollow?: boolean
   BUY: { label: "Pirkimai", color: "var(--marker-buy)" },
   SELL: { label: "Pardavimai", color: "var(--marker-sell)", hollow: true },
   DIVIDEND: { label: "Dividendai", color: "var(--marker-dividend)" },
+  INTEREST: { label: "Palūkanos", color: "var(--marker-dividend)" },
   DEPOSIT: { label: "Įmokos", color: "var(--marker-buy)" },
   WITHDRAWAL: { label: "Išėmimai", color: "var(--marker-sell)", hollow: true },
 };

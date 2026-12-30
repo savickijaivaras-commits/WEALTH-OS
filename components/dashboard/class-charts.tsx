@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { MarkerDetails, MarkerLayer, MarkerLegend, useMarkers } from "./operation-markers";
 import { PeriodPicker, usePeriod, type ClassPoint, type HistoryPoint } from "./period";
 
-const CLASS_KEYS = ["STOCK", "ETF", "BITCOIN", "CRYPTO", "PENSION_FUND", "OTHER", "CASH"] as const satisfies readonly ClassKey[];
+const CLASS_KEYS = ["STOCK", "ETF", "BITCOIN", "CRYPTO", "PENSION_FUND", "LOAN", "OTHER", "CASH"] as const satisfies readonly ClassKey[];
 
 const SERIES = {
   value: { label: "Vertė", color: "var(--series-main)" },
@@ -70,7 +70,7 @@ function ClassCard({ classKey, points, markers, currency }: {
               <span className={cn("font-semibold", profit <= -0.005 ? "text-destructive" : "text-foreground")}>
                 {formatMoney(profit, currency, { sign: true })} ({formatPercent((profit / last.cost) * 100, { sign: true })})
               </span>{" "}
-              nerealizuotas pelnas
+              {classKey === "LOAN" ? "palūkanos po mokesčių" : "nerealizuotas pelnas"}
             </p>
           )}
           <div className="mt-3 mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">

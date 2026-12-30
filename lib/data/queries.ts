@@ -7,7 +7,7 @@ import {
   type FinanceTransaction,
   type QuotedPrice,
 } from "@/lib/finance";
-import { ACCOUNT_TYPES, LIABILITY_CATEGORIES, OTHER_ASSET_CATEGORIES, PENSION_PILLARS } from "@/lib/labels";
+import { ACCOUNT_TYPES, isPlatform, LIABILITY_CATEGORIES, OTHER_ASSET_CATEGORIES, PENSION_PILLARS } from "@/lib/labels";
 import type { Session } from "@/lib/session";
 
 /**
@@ -301,7 +301,7 @@ export async function loadPortfolio(session: Session) {
   );
   const summary = buildPortfolioSummary({
     baseCurrency: session.workspace.baseCurrency,
-    accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash })),
+    accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash, isPlatform: isPlatform(a) })),
     assets,
     transactions: transactions.map(toFinanceTransaction),
     quotes,

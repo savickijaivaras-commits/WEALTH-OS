@@ -39,6 +39,7 @@ import {
   dec,
   listDividends,
   listMarkers,
+  loansOn,
   outdatedDays,
   rebuildHistory,
   replayClasses,
@@ -53,7 +54,7 @@ import {
   type TransactionType,
 } from "@/lib/finance";
 import { formatMoney, formatPercent } from "@/lib/format";
-import { TRANSACTION_LABELS } from "@/lib/labels";
+import { isPlatform, TRANSACTION_LABELS } from "@/lib/labels";
 import { getMarketDataStatus } from "@/lib/market-data/registry";
 import { requireSession } from "@/lib/session";
 
@@ -85,11 +86,12 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-const toClassPoints = (totals: ClassTotals, cash: { toString(): string }): HistoryPoint["classes"] => ({
+const toClassPoints = (totals: ClassTotals, cash: { toString(): string }, loans: ReturnType<typeof loansOn>): HistoryPoint["classes"] => ({
   ...(Object.fromEntries(
     Object.entries(totals).map(([key, t]) => [key, { value: t.value.toNumber(), cost: t.cost.toNumber() }]),
   ) as Partial<Record<ClassKey, ClassPoint>>),
   CASH: { value: Number(cash), cost: null },
+  ...(loans.value && { LOAN: { value: loans.value.toNumber(), cost: loans.invested.toNumber() } }),
 });
 
 const toPoint = (date: string, summary: PortfolioSummary, typeOf: ReadonlyMap<string, AssetType>): HistoryPoint => ({
@@ -100,7 +102,7 @@ const toPoint = (date: string, summary: PortfolioSummary, typeOf: ReadonlyMap<st
   cash: summary.cash.toNumber(),
   bitcoin: summary.valueByType.BITCOIN.toNumber(),
   pension: summary.valueByType.PENSION_FUND.toNumber(),
-  classes: toClassPoints(classesOf(summary, typeOf), summary.cash),
+  classes: toClassPoints(classesOf(summary, typeOf), summary.cash, { value: summary.loans, invested: summary.loansInvested }),
 });
 
 export default async function DashboardPage() {
@@ -151,9 +153,15 @@ export default async function DashboardPage() {
     transactions.map((t) => ({ tradeDate: t.trade_date, savedAt: t.updated_at })),
   );
   const typeOf = new Map(assets.map((a) => [a.id, a.type]));
+  const financeAccounts = accounts.map((a) => ({ id: a.id, trackCash: a.track_cash, isPlatform: isPlatform(a) }));
+  const platforms = financeAccounts.filter((a) => a.isPlatform);
+  const platformIds = new Set(platforms.map((a) => a.id));
+  const cashBalances = data.cashBalances.map((c) => ({ accountId: c.account_id, currency: c.currency, balance: c.balance, asOf: c.as_of }));
+  const rates = new Map(data.rates.map((r) => [r.from_currency, r.rate]));
+  const loanInput = { baseCurrency: currency, platforms, transactions: noted, cashBalances, rates };
   const rebuilt = rebuildHistory({
     baseCurrency: currency,
-    accounts: accounts.map((a) => ({ id: a.id, trackCash: a.track_cash })),
+    accounts: financeAccounts,
     assets,
     transactions: noted,
     prices: priceHistory.map((p) => ({ assetId: p.asset_id, price: p.price, currency: p.currency, date: p.price_date })),
@@ -161,7 +169,7 @@ export default async function DashboardPage() {
       rateHistory.map((r) => ({ currency: r.from_currency, rate: r.rate, date: r.rate_date, source: r.source })),
       priceHistory.map((p) => ({ date: p.price_date, source: p.source })),
     ),
-    cashBalances: data.cashBalances.map((c) => ({ accountId: c.account_id, currency: c.currency, balance: c.balance, asOf: c.as_of })),
+    cashBalances,
     otherAssets: [],
     liabilities: [],
     end: firstRecorded,
@@ -194,7 +202,7 @@ export default async function DashboardPage() {
       cash: Number(s.cash_value),
       bitcoin: s.bitcoin_value === null ? null : Number(s.bitcoin_value),
       pension: s.pension_value === null ? null : Number(s.pension_value),
-      classes: toClassPoints(recordedClasses[i]!, s.cash_value),
+      classes: toClassPoints(recordedClasses[i]!, s.cash_value, loansOn(loanInput, s.snapshot_date)),
     };
   });
   const basePoints: HistoryPoint[] = [
@@ -232,7 +240,6 @@ export default async function DashboardPage() {
   const tradePriced = quoted.filter((p) => p.quote!.source === "TRADE").length;
   // Vertinamas bendras sąskaitos likutis: brokeris neretai valiutą konvertuoja pats,
   // todėl vienos valiutos minusas, padengtas kita, nėra klaida.
-  const rates = new Map(data.rates.map((r) => [r.from_currency, r.rate]));
   const overdrawn = accounts.filter((a) =>
     sum(
       summary.cashBalances
@@ -240,7 +247,7 @@ export default async function DashboardPage() {
         .map((c) => convertToBase(c.balance, c.currency, currency, rates) ?? ZERO),
     ).lt(0),
   );
-  const cashPlaces = cashByAccount(summary.cashBalances, currency, rates);
+  const cashPlaces = cashByAccount(summary.cashBalances.filter((c) => !platformIds.has(c.accountId)), currency, rates);
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const symbol = new Map(assets.map((a) => [a.id, a.symbol]));
   const dividends = listDividends(noted).map((d) => ({
@@ -248,7 +255,7 @@ export default async function DashboardPage() {
   }));
   // Aukso ir monetų pirkimai suvesti prie paties daikto, o ne kaip operacijos.
   const markers = [
-    ...listMarkers(noted, assets),
+    ...listMarkers(noted, assets, platformIds),
     ...data.otherAssets.flatMap((a) =>
       a.purchased_at === null || a.purchase_cost === null
         ? []
@@ -369,6 +376,9 @@ export default async function DashboardPage() {
                 <dd className="text-right whitespace-nowrap tabular-nums">{c.value ? money(c.value) : "Nėra kurso"}</dd>
               </div>
             ))}
+            {platforms.length > 0 && (
+              <Row label={<Link href="/crowdfunding" className="underline underline-offset-4">Sutelktinis financavimas</Link>}><Change value={summary.loans} currency={currency} /></Row>
+            )}
             <Row label="Auksas-Numizmatika"><Change value={summary.otherAssets} currency={currency} /></Row>
             <Row label="Įsipareigojimai"><Change value={summary.liabilities.negated()} currency={currency} /></Row>
             <Row label="Grynosios įmokos (ne pelnas)">{money(summary.netContributions)}</Row>

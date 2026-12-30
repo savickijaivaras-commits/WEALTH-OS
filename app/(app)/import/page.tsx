@@ -66,6 +66,16 @@ export default async function ImportPage() {
             </CardContent>
           </Card>
           <Card>
+            <CardHeader><CardTitle>Profitus palūkanos</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm text-muted-foreground">
+              <p>Įkelkite iš Profitus atsisiųstą gautų palūkanų CSV failą. Jo keisti nereikia, tik pasirinkite Profitus sąskaitą.</p>
+              <p>
+                Vėliau įkėlus naujesnį failą, jau įrašytos palūkanos praleidžiamos. Rezultatą rodo skiltis{" "}
+                <Link href="/crowdfunding" className="underline underline-offset-4">Sutelktinis financavimas</Link>.
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
             <CardHeader><CardTitle>Kitas CSV failas</CardTitle></CardHeader>
             <CardContent className="space-y-4 text-sm">
               <p className="text-muted-foreground">

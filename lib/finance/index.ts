@@ -11,5 +11,6 @@ export * from "./period";
 export * from "./summary";
 export * from "./history";
 export * from "./classes";
+export * from "./loans";
 export * from "./other-assets";
 export * from "./markers";

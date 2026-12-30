@@ -28,6 +28,7 @@ export const ASSET_LABELS: Record<AssetType, string> = {
 export const ALLOCATION_LABELS: Record<AllocationKey, string> = {
   ...ASSET_LABELS,
   CASH: "Pinigai",
+  LOAN: "Sutelktinis financavimas",
   OTHER: "Auksas-Numizmatika",
 };
 
@@ -39,8 +40,12 @@ export const ALLOCATION_COLORS: Record<AllocationKey, string> = {
   CRYPTO: "#ffb27a",
   PENSION_FUND: "#4d5264",
   CASH: "#8c2c12",
+  LOAN: "#6fa39b",
   OTHER: "#d6a03c",
 };
+
+/** Duomenų bazės tipas OTHER skirtas sutelktinio financavimo platformoms. */
+export const isPlatform = (account: { type: (typeof ACCOUNT_TYPES)[number] }) => account.type === "OTHER";
 
 export const ACCOUNT_LABELS: Record<(typeof ACCOUNT_TYPES)[number], string> = {
   BROKERAGE: "Brokeris",
@@ -48,7 +53,7 @@ export const ACCOUNT_LABELS: Record<(typeof ACCOUNT_TYPES)[number], string> = {
   CRYPTO: "Kriptovaliutų birža ar piniginė",
   PENSION: "Pensijų kaupimas",
   CASH: "Grynieji",
-  OTHER: "Kita",
+  OTHER: "Sutelktinis financavimas",
 };
 
 export const OTHER_ASSET_LABELS: Record<(typeof OTHER_ASSET_CATEGORIES)[number], string> = {

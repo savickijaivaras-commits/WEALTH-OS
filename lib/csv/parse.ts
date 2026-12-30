@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import { ASSET_TYPES, type AssetType, type TransactionType } from "@/lib/finance/types";
 import { transactionSchema } from "@/lib/validations/finance";
 import { isIbkrStatement, parseIbkrStatement } from "./ibkr";
+import { isProfitusInterest, parseProfitusInterest } from "./profitus";
 import { PENDING_ASSET_ID, type CsvContext, type CsvResult } from "./types";
 
 export type { CsvContext, CsvResult } from "./types";
@@ -29,9 +30,10 @@ const FIELD_COLUMNS: Record<string, Column> = {
   price: "price", amount: "amount", currency: "currency", fee: "fee", tax: "tax", fxRate: "fx_rate", note: "note",
 };
 
-/** Programos šablono arba originali IBKR ataskaita; formatas atpažįstamas pagal turinį. */
+/** Programos šablonas, originali IBKR ataskaita arba Profitus palūkanų failas; formatas atpažįstamas pagal turinį. */
 export function parseTransactionsCsv(text: string, context: CsvContext): CsvResult {
   if (isIbkrStatement(text)) return parseIbkrStatement(text, context);
+  if (isProfitusInterest(text)) return parseProfitusInterest(text, context);
 
   const result: CsvResult = { rows: [], newAssets: [], errors: [] };
   const fail = (line: number, message: string) => result.errors.push({ line, message });

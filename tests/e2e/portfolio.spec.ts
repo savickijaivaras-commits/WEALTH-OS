@@ -54,6 +54,9 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   expect(await position("VWCE")).toMatch(/\+149,00 € \(\+29,7 %\)\s+Su dividendais ir pardavimais\s+\+264,00 € \(\+26,3 %\)/);
   expect(await position("VWCE")).toMatch(/Gauta dividendų\s+\+17,00 €/);
   expect(await position("BTC")).not.toMatch(/dividend/i);
+  // Doleriais pirkta pozicija: savikaina ir kaina abiem valiutomis.
+  expect(await position("AAPL")).toMatch(/Vidutinė savikaina\s+200,00 USD\s+180,00 €/);
+  expect(await position("AAPL")).toMatch(/200,00 USD\s+180,00 €\s+sandorio kaina/);
 
   await page.goto("/dashboard");
   const stat = async (label: string) => plain(await page.getByTestId(`stat-${label}`).innerText());
@@ -130,7 +133,8 @@ test("CSV importas: klaidos, sėkmė ir dublikatų praleidimas", async ({ page }
   await registerUser(page);
   await addAccount(page, "Brokeris");
   const upload = async (text: string) => {
-    await page.goto("/import");
+    // Failas, pasirinktas prieš React paleidimą, formos nepasiekia.
+    await page.goto("/import", { waitUntil: "networkidle" });
     await page.getByLabel("CSV failas").setInputFiles({ name: "operacijos.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
   };
   const head = "date,type,account,symbol,asset_type,asset_name,quantity,price,amount,currency,fee,tax,fx_rate,note\n";

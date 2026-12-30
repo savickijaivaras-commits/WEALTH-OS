@@ -99,7 +99,7 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 
 ## Skaičiavimo taisyklės
 
-- **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu.
+- **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu. Šalia rodoma ir savikaina pirkimo valiuta, kad būtų galima palyginti su brokeriu.
 - **Realizuotas pelnas** = pardavimo suma − komisiniai − parduotos dalies vidutinė savikaina.
 - **Nerealizuotas pelnas** = dabartinė vertė − turimų vienetų savikaina.
 - **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.

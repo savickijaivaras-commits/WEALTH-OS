@@ -69,11 +69,25 @@ export function PositionsList({
               {p ? (
                 <dl className={cn("grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4", received && "lg:grid-cols-5")}>
                   <Figure label="Kiekis">{formatQuantity(p.quantity.toString())}</Figure>
-                  <Figure label="Vidutinė savikaina">{isOpen ? formatPrice(p.averageCost.toString(), currency) : "–"}</Figure>
+                  <Figure label="Vidutinė savikaina">
+                    {!isOpen ? "–" : p.averageCostLocal && p.averageCostLocal.currency !== currency ? (
+                      <>
+                        {formatPrice(p.averageCostLocal.value.toString(), p.averageCostLocal.currency)}
+                        <span className="block text-xs text-muted-foreground">{formatPrice(p.averageCost.toString(), currency)}</span>
+                      </>
+                    ) : (
+                      formatPrice(p.averageCost.toString(), currency)
+                    )}
+                  </Figure>
                   <Figure label={isOpen && p.quote ? `Kaina, ${p.quote.date}` : "Kaina"}>
                     {p.quote ? (
                       <span title={priceSourceLabel(p.quote.source)}>
                         {formatPrice(p.quote.price.toString(), p.quote.currency)}
+                        {isOpen && p.marketValue && p.quote.currency !== currency && (
+                          <span className="block text-xs text-muted-foreground">
+                            {formatPrice(p.marketValue.div(p.quantity).toString(), currency)}
+                          </span>
+                        )}
                         {p.quote.source === "TRADE" && <span className="block text-xs text-muted-foreground">sandorio kaina</span>}
                       </span>
                     ) : (

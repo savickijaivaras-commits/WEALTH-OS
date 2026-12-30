@@ -27,8 +27,20 @@ export function sortTransactions(transactions: readonly FinanceTransaction[]): F
 interface State {
   quantity: Decimal;
   cost: Decimal;
+  /** Savikaina pirkimo valiuta; currency null – savikainos dar nėra, mixed – valiutos skiriasi. */
+  local: { cost: Decimal; currency: string | null; mixed: boolean };
   realized: Decimal;
   purchased: Decimal;
+}
+
+const emptyLocal = (): State["local"] => ({ cost: ZERO, currency: null, mixed: false });
+
+function addLocalCost(state: State, amount: Decimal, currency: string): void {
+  if (amount.isZero()) return;
+  const { local } = state;
+  local.mixed ||= local.currency !== null && local.currency !== currency;
+  local.currency = currency;
+  local.cost = local.cost.plus(amount);
 }
 
 export type Holding = Pick<Position, "assetId" | "quantity" | "costBasis">;
@@ -51,6 +63,10 @@ export function calculatePositions(transactions: readonly FinanceTransaction[]):
     quantity: s.quantity,
     costBasis: s.cost,
     averageCost: s.quantity.isZero() ? ZERO : s.cost.div(s.quantity),
+    averageCostLocal:
+      s.quantity.isZero() || s.local.mixed || !s.local.currency
+        ? null
+        : { value: s.local.cost.div(s.quantity), currency: s.local.currency },
     realizedPnL: s.realized,
     totalPurchased: s.purchased,
   }));
@@ -76,7 +92,7 @@ function applyTransactions(states: Map<string, State>, sorted: readonly FinanceT
 
     let state = states.get(t.assetId);
     if (!state) {
-      state = { quantity: ZERO, cost: ZERO, realized: ZERO, purchased: ZERO };
+      state = { quantity: ZERO, cost: ZERO, local: emptyLocal(), realized: ZERO, purchased: ZERO };
       states.set(t.assetId, state);
     }
     const quantity = dec(t.quantity);
@@ -88,21 +104,26 @@ function applyTransactions(states: Map<string, State>, sorted: readonly FinanceT
       state.quantity = state.quantity.plus(quantity);
       state.cost = state.cost.plus(cost);
       state.purchased = state.purchased.plus(cost);
+      addLocalCost(state, gross.plus(dec(t.fee)), t.currency);
     } else if (t.type === "SELL") {
       if (quantity.gt(state.quantity)) throw new InsufficientQuantityError(t.assetId, t.tradeDate);
       const isFullSale = quantity.eq(state.quantity);
       const soldCost = isFullSale ? state.cost : state.cost.times(quantity).div(state.quantity);
       const proceeds = gross.minus(dec(t.fee)).times(fx);
       state.realized = state.realized.plus(proceeds.minus(soldCost));
+      state.local.cost = state.local.cost.times(state.quantity.minus(quantity)).div(state.quantity);
+      if (isFullSale) state.local = emptyLocal();
       state.quantity = state.quantity.minus(quantity);
       state.cost = state.cost.minus(soldCost);
     } else {
       state.quantity = state.quantity.plus(quantity);
       if (state.quantity.isNegative()) throw new InsufficientQuantityError(t.assetId, t.tradeDate);
       state.cost = state.cost.plus(dec(t.amount).times(fx));
+      addLocalCost(state, dec(t.amount), t.currency);
       if (state.quantity.isZero() || state.cost.isNegative()) {
         state.realized = state.realized.minus(state.cost);
         state.cost = ZERO;
+        state.local = emptyLocal();
       }
     }
   }

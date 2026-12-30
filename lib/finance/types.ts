@@ -40,6 +40,8 @@ export interface Position {
   /** Likusių vienetų savikaina su pirkimo komisiniais. */
   costBasis: Decimal;
   averageCost: Decimal;
+  /** Vidutinė savikaina pirkimo valiuta (palyginimui su brokeriu). null – pirkta skirtingomis valiutomis arba pozicija uždaryta. */
+  averageCostLocal: { value: Decimal; currency: string } | null;
   realizedPnL: Decimal;
   /** Visų kada nors atliktų pirkimų suma. */
   totalPurchased: Decimal;

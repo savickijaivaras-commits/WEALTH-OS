@@ -118,3 +118,32 @@ describe("korekcijos", () => {
     expect(p.costBasis.isZero()).toBe(true);
   });
 });
+
+describe("savikaina pirkimo valiuta", () => {
+  const usd = { currency: "USD" };
+  const local = (...args: Parameters<typeof calculatePositions>) => {
+    const cost = only(...args).averageCostLocal;
+    return cost && `${cost.value} ${cost.currency}`;
+  };
+
+  it("nepriklauso nuo valiutos kurso ir apima komisinius", () => {
+    expect(local([
+      buy("2026-01-01", "A", "10", "100", { ...usd, fxRate: "0.9", fee: "10" }),
+      buy("2026-02-01", "A", "10", "120", { ...usd, fxRate: "0.8", fee: "10" }),
+      sell("2026-03-01", "A", "5", "300", { ...usd, fxRate: "0.7" }),
+    ])).toBe("111 USD");
+  });
+
+  it("perkeltos akcijos savikaina įskaičiuojama, o padalijimas tik keičia kiekį", () => {
+    expect(local([
+      tx("ADJUSTMENT", "2026-01-01", { assetId: "A", quantity: "10", amount: "1000", ...usd, fxRate: "0.9" }),
+      tx("ADJUSTMENT", "2026-02-01", { assetId: "A", quantity: "10" }),
+    ])).toBe("50 USD");
+  });
+
+  it("skirtingomis valiutomis pirktai pozicijai bendros kainos nespėja", () => {
+    const mixed = [buy("2026-01-01", "A", "1", "100", usd), buy("2026-02-01", "A", "1", "100")];
+    expect(local(mixed)).toBeNull();
+    expect(local([...mixed, sell("2026-03-01", "A", "2", "100"), buy("2026-04-01", "A", "1", "70", usd)])).toBe("70 USD");
+  });
+});

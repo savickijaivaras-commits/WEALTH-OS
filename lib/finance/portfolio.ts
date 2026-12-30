@@ -64,24 +64,31 @@ export function calculateRealizedPnL(positions: readonly Position[]): Decimal {
   return sum(positions.map((p) => p.realizedPnL));
 }
 
-/** Dividendai po mokesčių ir atskiri mokesčiai (BUY/SELL komisiniai jau įskaityti į savikainą ir pelną). */
+/** IBKR ataskaitos palūkanos („USD Credit Interest for Jun-2026“) ir premija už pakviestą draugą. */
+const OTHER_INCOME = /^[A-Z]{3} .*\bInterest\b|^REFERRER CREDIT\b/;
+
+/** Dividendai po mokesčių, palūkanos bei premijos ir atskiri mokesčiai (BUY/SELL komisiniai jau įskaityti į savikainą ir pelną). */
 export function calculateIncomeAndFees(transactions: readonly FinanceTransaction[]): {
   dividends: Decimal;
+  otherIncome: Decimal;
   fees: Decimal;
 } {
   let dividends = ZERO;
+  let otherIncome = ZERO;
   let fees = ZERO;
   for (const t of transactions) {
     const fx = dec(t.fxRate);
     if (t.type === "DIVIDEND") {
       dividends = dividends.plus(dec(t.amount).minus(dec(t.tax)).minus(dec(t.fee)).times(fx));
+    } else if (t.type === "ADJUSTMENT" && !t.assetId && OTHER_INCOME.test(t.note ?? "")) {
+      otherIncome = otherIncome.plus(dec(t.amount).times(fx));
     } else if (t.type === "FEE") {
       fees = fees.plus(dec(t.amount).times(fx));
     } else if (t.type === "DEPOSIT" || t.type === "WITHDRAWAL") {
       fees = fees.plus(dec(t.fee).times(fx));
     }
   }
-  return { dividends, fees };
+  return { dividends, otherIncome, fees };
 }
 
 /** Įmokos − išėmimai. Tai nėra pelnas, todėl į grąžą neįtraukiama. */
@@ -97,10 +104,15 @@ export function calculateTotalReturn(parts: {
   unrealizedPnL: Decimal;
   realizedPnL: Decimal;
   dividends: Decimal;
+  otherIncome: Decimal;
   fees: Decimal;
   totalPurchased: Decimal;
 }): { value: Decimal; percent: Decimal | null } {
-  const value = parts.unrealizedPnL.plus(parts.realizedPnL).plus(parts.dividends).minus(parts.fees);
+  const value = parts.unrealizedPnL
+    .plus(parts.realizedPnL)
+    .plus(parts.dividends)
+    .plus(parts.otherIncome)
+    .minus(parts.fees);
   return {
     value,
     percent: parts.totalPurchased.gt(0) ? value.div(parts.totalPurchased).times(100) : null,

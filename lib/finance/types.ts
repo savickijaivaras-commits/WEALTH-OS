@@ -31,6 +31,7 @@ export interface FinanceTransaction {
   tax: DecimalInput;
   /** 1 operacijos valiutos vienetas = fxRate bazinės valiutos vienetų. */
   fxRate: DecimalInput;
+  note?: string | null;
 }
 
 /** Visos sumos – bazine valiuta. */

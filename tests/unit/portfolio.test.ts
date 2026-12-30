@@ -68,12 +68,13 @@ describe("pelnas ir vertė", () => {
     expect(calculateUnrealizedPnL(positions, { ...valuation, rates: new Map() }).value.toString()).toBe("-50");
   });
 
-  it("bendra grąža = nerealizuotas + realizuotas + dividendai − mokesčiai", () => {
+  it("bendra grąža = nerealizuotas + realizuotas + dividendai + palūkanos ir premijos − mokesčiai", () => {
     const result = calculateTotalReturn({
       unrealizedPnL: dec("-12"),
       realizedPnL: dec("100"),
       dividends: dec("20"),
-      fees: dec("8"),
+      otherIncome: dec("5"),
+      fees: dec("13"),
       totalPurchased: dec("1000"),
     });
     expect(result.value.toString()).toBe("100");
@@ -209,6 +210,27 @@ describe("visa suvestinė", () => {
     expect(after.totalReturn.eq(before.totalReturn)).toBe(true);
     expect(after.investedCapital.eq(before.investedCapital)).toBe(true);
     expect(after.netContributions.toString()).toBe("15000");
+  });
+
+  it("palūkanos ir IBKR premija didina pelną, o kiti pinigų koregavimai – ne", () => {
+    const cash = (amount: string, note: string | null, type: "ADJUSTMENT" | "FEE" = "ADJUSTMENT") =>
+      tx(type, "2026-05-18", { amount, note, currency: "USD", fxRate: "0.5" });
+    const before = buildPortfolioSummary(input);
+    const after = buildPortfolioSummary({
+      ...input,
+      transactions: [
+        ...input.transactions,
+        cash("200", "REFERRER CREDIT"),
+        cash("20", "USD Credit Interest for Apr-2026"),
+        cash("4", "Withholding @ 20% on Credit Interest for Apr-2026", "FEE"),
+        cash("2", "Withholding @ 20% on Credit Interest for Mar-2026"),
+        cash("1000", "Valiutos keitimas"),
+        cash("30", null),
+      ],
+    });
+    expect(after.otherIncome.toString()).toBe("110");
+    expect(after.totalReturn.minus(before.totalReturn).toString()).toBe("108"); // 110 − 2 mokesčio
+    expect(after.netContributions.eq(before.netContributions)).toBe(true);
   });
 
   it("trūkstant kurso suvestinė pažymima nepilna", () => {

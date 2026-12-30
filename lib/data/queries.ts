@@ -280,6 +280,7 @@ export const toFinanceTransaction = (t: TransactionRow): FinanceTransaction => (
   fee: t.fee,
   tax: t.tax,
   fxRate: t.fx_rate,
+  note: t.note,
 });
 
 /** Visi workspace duomenys ir iš jų apskaičiuota suvestinė. */

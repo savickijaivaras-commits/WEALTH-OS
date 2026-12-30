@@ -129,6 +129,20 @@ test("visas kelias: sąskaita, turtas, operacijos, kainos ir apžvalga", async (
   await context.close();
 });
 
+test("palūkanos ir IBKR premija įskaičiuojamos į bendrą pelną", async ({ page }) => {
+  await registerUser(page);
+  await addAccount(page, "Brokeris");
+  await addTransaction(page, "Įmoka", { Data: "2026-05-01", Suma: "1000" });
+  await addTransaction(page, "Korekcija", { Data: "2026-05-18", "Likučio pokytis": "200", Pastaba: "REFERRER CREDIT" });
+  await addTransaction(page, "Korekcija", { Data: "2026-05-19", "Likučio pokytis": "50", Pastaba: "Likučio pataisymas" });
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("total-return")).toBeVisible();
+  const profit = plain(await page.getByTestId("total-return").innerText());
+  expect(profit).toMatch(/Bendras pelnas\s+\+200,00 €/);
+  expect(profit).toMatch(/Palūkanos ir premijos\s+\+200,00 €/);
+  expect(plain(await page.getByTestId("net-worth").innerText())).toBe("1 250,00 €");
+});
+
 test("CSV importas: klaidos, sėkmė ir dublikatų praleidimas", async ({ page }) => {
   await registerUser(page);
   await addAccount(page, "Brokeris");

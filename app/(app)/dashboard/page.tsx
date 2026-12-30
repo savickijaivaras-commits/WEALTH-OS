@@ -334,6 +334,7 @@ export default async function DashboardPage() {
             <Row label="Nerealizuotas pelnas"><Change value={summary.unrealizedPnL} currency={currency} /></Row>
             <Row label="Realizuotas pelnas"><Change value={summary.realizedPnL} currency={currency} /></Row>
             <Row label={<Link href="/dividends" className="underline underline-offset-4">Dividendai po mokesčių</Link>}><Change value={summary.dividends} currency={currency} /></Row>
+            <Row label="Palūkanos ir premijos"><Change value={summary.otherIncome} currency={currency} /></Row>
             <Row label="Atskiri mokesčiai"><Change value={summary.fees.negated()} currency={currency} /></Row>
           </dl>
         </Card>

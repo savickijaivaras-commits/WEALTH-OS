@@ -51,6 +51,8 @@ export interface PortfolioSummary {
   unrealizedPnL: Decimal;
   realizedPnL: Decimal;
   dividends: Decimal;
+  /** Palūkanos už pinigus ir brokerio premijos. */
+  otherIncome: Decimal;
   fees: Decimal;
   totalReturn: Decimal;
   totalReturnPercent: Decimal | null;
@@ -93,11 +95,12 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
 
   const unrealized = calculateUnrealizedPnL(positions, valuation);
   const realizedPnL = calculateRealizedPnL(positions);
-  const { dividends, fees } = calculateIncomeAndFees(transactions);
+  const { dividends, otherIncome, fees } = calculateIncomeAndFees(transactions);
   const totalReturn = calculateTotalReturn({
     unrealizedPnL: unrealized.value,
     realizedPnL,
     dividends,
+    otherIncome,
     fees,
     totalPurchased: sum(positions.map((p) => p.totalPurchased)),
   });
@@ -128,6 +131,7 @@ export function buildPortfolioSummary(input: PortfolioInput): PortfolioSummary {
     unrealizedPnL: unrealized.value,
     realizedPnL,
     dividends,
+    otherIncome,
     fees,
     totalReturn: totalReturn.value,
     totalReturnPercent: totalReturn.percent,

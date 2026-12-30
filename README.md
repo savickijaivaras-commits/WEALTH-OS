@@ -102,7 +102,7 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 - **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu. Šalia rodoma ir savikaina pirkimo valiuta, kad būtų galima palyginti su brokeriu.
 - **Realizuotas pelnas** = pardavimo suma − komisiniai − parduotos dalies vidutinė savikaina.
 - **Nerealizuotas pelnas** = dabartinė vertė − turimų vienetų savikaina.
-- **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
+- **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių + palūkanos ir premijos (atpažįstamos iš IBKR ataskaitos) − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
 - **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.
 - **Dividendai** – yield on cost = 12 mėn. prognozė prieš mokesčius ÷ savikaina. Prognozė = naujausia išmoka už akciją (svyruojančiai – 12 mėn. vidurkis) × išmokų skaičius per metus × turimas kiekis.

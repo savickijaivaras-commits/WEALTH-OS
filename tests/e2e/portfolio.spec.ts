@@ -341,3 +341,44 @@ test("grafikuose pažymėti pirkimai, pardavimai ir dividendai", async ({ page, 
   await expect(page.getByTestId("marker-DIVIDEND")).toHaveCount(before + 1);
   await page.screenshot({ path: test.info().outputPath("apzvalga.png"), fullPage: true });
 });
+
+test("užvedus pelę kiekviena grafiko žyma parodo savo operacijas", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Telefone pelės nėra");
+  const email = await registerUser(page);
+  await addAccount(page, "Brokeris");
+  await addAsset(page, "ETF", "VWCE", "Vanguard FTSE All-World");
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+  expect((await db.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
+  const account = (await db.from("accounts").select("id, workspace_id").single()).data!;
+  const asset = (await db.from("assets").select("id").single()).data!;
+  const months = ["01", "02", "03", "04", "05", "06", "07", "08"];
+  const { error } = await db.from("transactions").insert(months.map((month, i) => ({
+    workspace_id: account.workspace_id, account_id: account.id, asset_id: asset.id, currency: "EUR", fee: "0", tax: "0", fx_rate: "1",
+    type: "BUY", trade_date: `2026-${month}-06`, quantity: "10", price: String(100 + i * 5),
+  })));
+  expect(error).toBeNull();
+
+  await page.goto("/dashboard");
+  // Pirmas – bendras grafikas: jame žymos arčiausiai mėnesių pabaigos taškų, kuriuos Recharts paryškina po pele.
+  const markers = page.getByTestId("marker-BUY");
+  await expect(markers.first()).toBeVisible();
+  const count = await markers.count();
+  const seen = new Set<string>();
+  let previous = "";
+  for (let i = 0; i < count; i++) {
+    const target = markers.nth(i).locator("circle").last();
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // Pelė privažiuoja pamažu, kaip tikra ranka.
+    await page.mouse.move(x - 30, y + 40);
+    await page.mouse.move(x, y, { steps: 8 });
+    const details = page.getByTestId("marker-details");
+    await expect(details).toBeVisible();
+    // Gretimos operacijos gali būti sujungtos į vieną žymą, todėl tikrinamas pasikeitęs tekstas, o ne konkreti data.
+    await expect(details).not.toHaveText(previous || "-");
+    previous = (await details.textContent())!;
+    for (const [date] of previous.matchAll(/2026-\d\d-06/g)) seen.add(date);
+  }
+  expect([...seen].sort()).toEqual(months.map((month) => `2026-${month}-06`));
+});

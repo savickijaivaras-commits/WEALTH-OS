@@ -18,8 +18,8 @@ const ORDER = Object.keys(KINDS) as MarkerKind[];
 
 const RADIUS = 5;
 const GAP = 14;
-/** Recharts linijas piešia 400, o jų taškus 600 sluoksnyje. */
-const ABOVE_LINES = 700;
+/** Virš Recharts linijų (400) ir paryškinto taško po pele (1200): kitaip jis uždengia žymą ir jos informacija neatsidaro. */
+const ABOVE_LINES = 1300;
 /** Tiek eilučių telpa į paaiškinimą; likusios suskaičiuojamos. */
 const MAX_LINES = 6;
 

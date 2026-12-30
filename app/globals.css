@@ -27,6 +27,10 @@
   --ring: #ffffff;
   --series-main: #ff4a17;
   --series-reference: #d9d9de;
+  /* Operacijų taškeliai. Patikrinta: atskiriami ir esant spalvų matymo sutrikimams. */
+  --marker-buy: #199e70;
+  --marker-sell: #c98500;
+  --marker-dividend: #3987e5;
   --bar: rgb(255 255 255 / 0.46);
   --bar-track: rgb(255 255 255 / 0.09);
   --glow-neutral: radial-gradient(circle, #3c3c42 0%, #303035 38%, rgb(36 36 40 / 0.5) 58%, transparent 71%);

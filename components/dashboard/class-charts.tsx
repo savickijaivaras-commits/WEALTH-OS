@@ -2,10 +2,11 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui/card";
-import type { ClassKey } from "@/lib/finance";
+import type { ClassKey, OperationMarker } from "@/lib/finance";
 import { formatAxis, formatMoney, formatPercent } from "@/lib/format";
 import { ALLOCATION_COLORS, ALLOCATION_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { MarkerDetails, MarkerLayer, MarkerLegend, useMarkers } from "./operation-markers";
 import { PeriodPicker, usePeriod, type ClassPoint, type HistoryPoint } from "./period";
 
 const CLASS_KEYS = ["STOCK", "ETF", "BITCOIN", "CRYPTO", "PENSION_FUND", "OTHER", "CASH"] as const satisfies readonly ClassKey[];
@@ -43,7 +44,13 @@ function Legend({ point, currency }: { point: ClassPoint; currency: string }) {
   ));
 }
 
-function ClassCard({ classKey, points, currency }: { classKey: ClassKey; points: DatedPoint[]; currency: string }) {
+function ClassCard({ classKey, points, markers, currency }: {
+  classKey: ClassKey;
+  points: DatedPoint[];
+  markers: OperationMarker[];
+  currency: string;
+}) {
+  const operations = useMarkers(markers);
   const label = ALLOCATION_LABELS[classKey];
   const [first, last] = [points[0]!, points.at(-1)!];
   const profit = last.cost === null ? null : last.value - last.cost;
@@ -71,8 +78,14 @@ function ClassCard({ classKey, points, currency }: { classKey: ClassKey; points:
           </div>
         </>
       )}
+      {points.length > 1 && <MarkerLegend state={operations} className="mb-1 -ml-2.5" />}
       {points.length > 1 ? (
-        <div className="mt-auto h-44" role="img" aria-label={`${label}: vertės kitimas nuo ${first.date} iki ${last.date}`}>
+        <div
+          className="mt-auto h-44"
+          role="img"
+          aria-label={`${label}: vertės kitimas nuo ${first.date} iki ${last.date}`}
+          onPointerDownCapture={() => operations.setActive(null)}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={points} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} accessibilityLayer={false}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -104,6 +117,7 @@ function ClassCard({ classKey, points, currency }: { classKey: ClassKey; points:
                 cursor={{ stroke: "var(--foreground)", strokeWidth: 1 }}
                 content={({ active, payload }) => {
                   const point = payload?.[0]?.payload as DatedPoint | undefined;
+                  if (operations.active) return <MarkerDetails cluster={operations.active} currency={currency} />;
                   if (!active || !point) return null;
                   return (
                     <div className="space-y-1 rounded-md border bg-popover px-3 py-2 text-sm">
@@ -125,6 +139,7 @@ function ClassCard({ classKey, points, currency }: { classKey: ClassKey; points:
                   isAnimationActive={false}
                 />
               ))}
+              <MarkerLayer state={operations} line={points} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -139,7 +154,7 @@ function ClassCard({ classKey, points, currency }: { classKey: ClassKey; points:
 
 /** Atskiras grafikas kiekvienai turėtai turto klasei. Skalės skiriasi, todėl grafikai lyginami pagal formą, ne aukštį. */
 export function ClassCharts() {
-  const { points, currency } = usePeriod();
+  const { points, markers, currency } = usePeriod();
   const classes = CLASS_KEYS.map((key) => ({ key, points: pointsOf(points, key) }))
     .filter((c) => c.points.length > 0)
     .sort((a, b) => b.points.at(-1)!.value - a.points.at(-1)!.value);
@@ -152,7 +167,7 @@ export function ClassCharts() {
         <PeriodPicker label="Turto klasių laikotarpis" className="w-full sm:w-96" />
       </div>
       <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-        {classes.map((c) => <ClassCard key={c.key} classKey={c.key} points={c.points} currency={currency} />)}
+        {classes.map((c) => <ClassCard key={c.key} classKey={c.key} points={c.points} markers={markers.filter((m) => m.classKey === c.key)} currency={currency} />)}
       </div>
       <details className="px-2 text-sm">
         <summary className="inline-block py-1 text-muted-foreground underline underline-offset-4">Rodyti klasių lentelę</summary>

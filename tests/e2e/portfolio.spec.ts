@@ -292,3 +292,52 @@ test("grynieji ir brokerio pinigai apžvalgoje rodomi atskirai pagal vietą", as
   expect(plain(await page.getByTestId("net-worth").innerText())).toBe("2 500,00 €");
   await page.getByTestId("cash-place").first().locator("xpath=../..").screenshot({ path: test.info().outputPath("pinigai.png") });
 });
+
+test("grafikuose pažymėti pirkimai, pardavimai ir dividendai", async ({ page, isMobile }) => {
+  await registerUser(page);
+  await addAccount(page, "Brokeris");
+  await addAsset(page, "ETF", "VWCE", "Vanguard FTSE All-World");
+  const asset = { Turtas: "VWCE – Vanguard FTSE All-World" };
+  await addTransaction(page, "Įmoka", { Data: "2026-01-02", Suma: "9000" });
+  await addTransaction(page, "Pirkimas", { ...asset, Data: "2026-01-05", Kiekis: "10", "Vieneto kaina": "100", Komisiniai: "2" });
+  await addTransaction(page, "Pirkimas", { ...asset, Data: "2026-05-11", Kiekis: "10", "Vieneto kaina": "110" });
+  await addTransaction(page, "Dividendai", { ...asset, Data: "2026-06-22", "Suma prieš mokesčius": "20", "Išskaityti mokesčiai": "3" });
+  await addTransaction(page, "Pardavimas", { ...asset, Data: "2026-08-17", Kiekis: "5", "Vieneto kaina": "130" });
+  await addTransaction(page, "Pirkimas", { ...asset, Data: "2026-10-05", Kiekis: "3", "Vieneto kaina": "125" });
+  await addTransaction(page, "Pirkimas", { ...asset, Data: "2026-10-06", Kiekis: "2", "Vieneto kaina": "126" });
+
+  await page.goto("/dashboard");
+  const card = page.getByTestId("class-ETF");
+  await expect(card.getByTestId("marker-BUY")).toHaveCount(3);
+  await expect(card.getByTestId("marker-SELL")).toHaveCount(1);
+  await expect(card.getByTestId("marker-DIVIDEND")).toHaveCount(1);
+  await expect(page.getByTestId("class-CASH").getByTestId("marker-DEPOSIT")).toHaveCount(1);
+
+  // Palietus žymą rodoma tiksli diena ir suma, o ne artimiausio mėnesio vertė.
+  const show = async (kind: string, index: number) => {
+    const marker = card.getByTestId(`marker-${kind}`).nth(index).locator("circle").last();
+    await marker.scrollIntoViewIfNeeded();
+    if (isMobile) await marker.tap();
+    else await marker.hover();
+    return plain(await page.getByTestId("marker-details").innerText());
+  };
+  expect(await show("SELL", 0)).toMatch(/2026-08-17 VWCE\s+650,00 €/);
+  await card.screenshot({ path: test.info().outputPath("klase.png") });
+  expect(await show("BUY", 2)).toMatch(/Pirkimai\s+627,00 €\s+2026-10-05 VWCE\s+375,00 €\s+2026-10-06 VWCE\s+252,00 €/);
+
+  // Palietus grafiką kitur vėl rodoma tos dienos vertė.
+  const plot = card.locator("svg.recharts-surface");
+  const position = { x: 60, y: 120 };
+  if (isMobile) await plot.tap({ position });
+  else await plot.click({ position });
+  await expect(page.getByTestId("marker-details")).toHaveCount(0);
+
+  // Bendrame grafike dividendai įjungiami mygtuku.
+  const legend = page.getByRole("group", { name: "Operacijos grafike" }).first();
+  const dividends = legend.getByRole("button", { name: "Dividendai" });
+  await expect(dividends).toHaveAttribute("aria-pressed", "false");
+  const before = await page.getByTestId("marker-DIVIDEND").count();
+  await dividends.click();
+  await expect(page.getByTestId("marker-DIVIDEND")).toHaveCount(before + 1);
+  await page.screenshot({ path: test.info().outputPath("apzvalga.png"), fullPage: true });
+});

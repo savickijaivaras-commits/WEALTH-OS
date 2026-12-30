@@ -38,6 +38,7 @@ import {
   convertToBase,
   dec,
   listDividends,
+  listMarkers,
   outdatedDays,
   rebuildHistory,
   replayClasses,
@@ -245,6 +246,21 @@ export default async function DashboardPage() {
   const dividends = listDividends(noted).map((d) => ({
     date: d.date, symbol: symbol.get(d.assetId) ?? "", net: d.netBase.toNumber(),
   }));
+  // Aukso ir monetų pirkimai suvesti prie paties daikto, o ne kaip operacijos.
+  const markers = [
+    ...listMarkers(noted, assets),
+    ...data.otherAssets.flatMap((a) =>
+      a.purchased_at === null || a.purchase_cost === null
+        ? []
+        : [{
+            date: a.purchased_at,
+            kind: "BUY" as const,
+            name: a.name,
+            amount: convertToBase(a.purchase_cost, a.currency, currency, rates)?.toNumber() ?? null,
+            classKey: "OTHER" as const,
+          }],
+    ),
+  ];
   const marketData = getMarketDataStatus();
 
   return (
@@ -262,7 +278,7 @@ export default async function DashboardPage() {
         </Warning>
       )}
 
-      <PeriodProvider history={history} dividends={dividends} today={today} currency={currency}>
+      <PeriodProvider history={history} dividends={dividends} markers={markers} today={today} currency={currency}>
         <header className="px-2 pb-3">
           <h1 className="font-medium text-foreground/90">Grynasis turtas</h1>
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">

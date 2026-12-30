@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import type { ClassKey } from "@/lib/finance";
+import type { ClassKey, OperationMarker } from "@/lib/finance";
 import { filterByPeriod, PERIODS, type Period } from "@/lib/finance/period";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,8 @@ interface PeriodState {
   setPeriod: (period: Period) => void;
   points: HistoryPoint[];
   dividends: readonly DividendPoint[];
+  /** Pasirinkto laikotarpio operacijos. */
+  markers: OperationMarker[];
   /** Iš viso įrašytų dienų, nepaisant pasirinkto laikotarpio. */
   total: number;
   currency: string;
@@ -51,20 +53,22 @@ const PeriodContext = createContext<PeriodState | null>(null);
 export function PeriodProvider({
   history,
   dividends,
+  markers,
   today,
   currency,
   children,
 }: {
   history: HistoryPoint[];
   dividends: readonly DividendPoint[];
+  markers: readonly OperationMarker[];
   today: string;
   currency: string;
   children: ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>("ALL");
   const value = useMemo(
-    () => ({ period, setPeriod, points: filterByPeriod(history, period, today), dividends, total: history.length, currency }),
-    [history, dividends, period, today, currency],
+    () => ({ period, setPeriod, points: filterByPeriod(history, period, today), dividends, markers: filterByPeriod(markers, period, today), total: history.length, currency }),
+    [history, dividends, markers, period, today, currency],
   );
   return <PeriodContext value={value}>{children}</PeriodContext>;
 }

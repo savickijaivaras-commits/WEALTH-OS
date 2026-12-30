@@ -2,6 +2,7 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DividendStrip } from "./dividend-strip";
+import { MarkerDetails, MarkerLayer, MarkerLegend, useMarkers } from "./operation-markers";
 import { formatAxis, formatMoney } from "@/lib/format";
 import { PeriodPicker, usePeriod, type HistoryPoint } from "./period";
 
@@ -26,7 +27,9 @@ function Values({ point, currency }: { point: HistoryPoint; currency: string }) 
 }
 
 export function GrowthChart() {
-  const { points, dividends, total, currency } = usePeriod();
+  const { points, dividends, markers, total, currency } = usePeriod();
+  // Dividendai ateina beveik kas mėnesį ir turi savo stulpelius po grafiku, todėl iš pradžių paslėpti.
+  const operations = useMarkers(markers.filter((m) => m.classKey !== "CASH"), ["DIVIDEND"]);
   const [first, last] = [points[0], points.at(-1)];
   const rebuiltUntil = points.findLast((p) => p.isRebuilt)?.date;
   const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -38,10 +41,12 @@ export function GrowthChart() {
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
             <Values point={last} currency={currency} />
           </div>
+          <MarkerLegend state={operations} className="mt-1 -ml-2.5" />
           <div
             className="mt-4 h-56 sm:h-64 xl:h-80"
             role="img"
             aria-label={`Grynasis turtas ir jo vertė be investicijų rezultato nuo ${first.date} iki ${last.date}`}
+            onPointerDownCapture={() => operations.setActive(null)}
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
@@ -77,6 +82,7 @@ export function GrowthChart() {
                   cursor={{ stroke: "var(--foreground)", strokeWidth: 1 }}
                   content={({ active, payload }) => {
                     const point = payload?.[0]?.payload as HistoryPoint | undefined;
+                    if (operations.active) return <MarkerDetails cluster={operations.active} currency={currency} />;
                     if (!active || !point) return null;
                     return (
                       <div className="space-y-1 rounded-md border bg-popover px-3 py-2 text-sm">
@@ -98,6 +104,7 @@ export function GrowthChart() {
                     isAnimationActive={false}
                   />
                 ))}
+                <MarkerLayer state={operations} line={points.map((p) => ({ time: toTime(p.date), value: p.netWorth }))} />
               </LineChart>
             </ResponsiveContainer>
           </div>

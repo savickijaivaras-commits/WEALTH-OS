@@ -12,3 +12,4 @@ export * from "./summary";
 export * from "./history";
 export * from "./classes";
 export * from "./other-assets";
+export * from "./markers";

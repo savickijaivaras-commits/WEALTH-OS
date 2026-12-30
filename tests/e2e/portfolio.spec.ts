@@ -382,3 +382,47 @@ test("užvedus pelę kiekviena grafiko žyma parodo savo operacijas", async ({ p
   }
   expect([...seen].sort()).toEqual(months.map((month) => `2026-${month}-06`));
 });
+
+test("sutelktinis financavimas: Profitus failas, vertė ir pelnas", async ({ page }) => {
+  await registerUser(page);
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: "Sąskaita", exact: true }).click();
+  await page.getByLabel("Pavadinimas").fill("Profitus");
+  await page.getByLabel("Tipas").selectOption({ label: "Sutelktinis financavimas" });
+  await save(page);
+  await addTransaction(page, "Įmoka", { Data: "2026-01-07", Suma: "1000" });
+
+  const file =
+    '\ufeff"Eil. nr.","Projekto nr.","Projekto pav.","Paskolos gavėjo pavadinimas",Data,"Metinė grąža","Padidintos palūkanos"\n' +
+    '1,P00000001-2,"Namas, Vilnius II","UAB X","2026-06-02 09:00:00",50.5,2.5\n' +
+    '2,P00000009,Kiemas,"UAB Y","2026-04-01 09:00:00",20,0\n';
+  for (const message of ["Importuota operacijų: 2", "Importuota operacijų: 0. Praleista dublikatų: 2"]) {
+    await page.goto("/import", { waitUntil: "networkidle" });
+    await page.getByLabel("CSV failas").setInputFiles({ name: "interest.csv", mimeType: "text/csv", buffer: Buffer.from(file) });
+    await page.getByRole("button", { name: "Importuoti operacijas" }).click();
+    await expect(page.getByText(message)).toBeVisible();
+  }
+  await addTransaction(page, "Mokestis", { Data: "2026-06-03", Suma: "0,50" });
+
+  await page.goto("/crowdfunding");
+  const card = page.getByTestId("platform-Profitus");
+  await expect(card).toBeVisible();
+  const text = plain(await card.innerText());
+  expect(text).toContain("1 070,00 €");
+  expect(text).toMatch(/Gauta palūkanų\s+\+70,50 €/);
+  expect(text).toMatch(/Mokesčiai\s+−0,50 €/);
+  expect(text).toMatch(/\+7,0 %/);
+  await expect(card.getByTestId("loan-project")).toHaveCount(2);
+  await page.screenshot({ path: test.info().outputPath("sutelktinis.png"), fullPage: true });
+
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("total-return")).toBeVisible();
+  expect(plain(await page.getByTestId("total-return").innerText())).toMatch(/Bendras pelnas\s+\+70,00 €/);
+  expect(plain(await page.getByTestId("net-worth").innerText())).toBe("1 070,00 €");
+  expect(plain(await page.getByTestId("stat-Pinigų likučiai").innerText())).toContain("0,00 €");
+  const chart = page.getByTestId("class-LOAN");
+  expect(plain(await chart.innerText())).toMatch(/1 070,00 €\s+\+70,00 € \(\+7,0 %\) palūkanos po mokesčių/);
+  await expect(chart.getByTestId("marker-INTEREST").first()).toBeVisible();
+  await expect(page.getByTestId("class-CASH")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("apzvalga.png"), fullPage: true });
+});

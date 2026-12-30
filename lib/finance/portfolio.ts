@@ -1,5 +1,6 @@
 import { dec, sum, ZERO, type Decimal } from "./decimal";
 import { convertToBase } from "./fx";
+import { isInterest } from "./loans";
 import type { FinanceTransaction, Position, Valuation } from "./types";
 
 export interface MissingValuation {
@@ -80,7 +81,7 @@ export function calculateIncomeAndFees(transactions: readonly FinanceTransaction
     const fx = dec(t.fxRate);
     if (t.type === "DIVIDEND") {
       dividends = dividends.plus(dec(t.amount).minus(dec(t.tax)).minus(dec(t.fee)).times(fx));
-    } else if (t.type === "ADJUSTMENT" && !t.assetId && OTHER_INCOME.test(t.note ?? "")) {
+    } else if (isInterest(t) || (t.type === "ADJUSTMENT" && !t.assetId && OTHER_INCOME.test(t.note ?? ""))) {
       otherIncome = otherIncome.plus(dec(t.amount).times(fx));
     } else if (t.type === "FEE") {
       fees = fees.plus(dec(t.amount).times(fx));
@@ -122,10 +123,11 @@ export function calculateTotalReturn(parts: {
 export function calculateNetWorth(parts: {
   portfolioValue: Decimal;
   cash: Decimal;
+  loans: Decimal;
   otherAssets: Decimal;
   liabilities: Decimal;
 }): Decimal {
-  return parts.portfolioValue.plus(parts.cash).plus(parts.otherAssets).minus(parts.liabilities);
+  return parts.portfolioValue.plus(parts.cash).plus(parts.loans).plus(parts.otherAssets).minus(parts.liabilities);
 }
 
 export interface AllocationSlice<K extends string> {

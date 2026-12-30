@@ -97,17 +97,25 @@ Naujas tiekėjas prijungiamas įgyvendinus `MarketDataProvider` ir įrašius jį
 - Kursai imami iš ECB pagal operacijos dieną, laikotarpio pabaigos kainos – iš ataskaitos.
 - Palaikomos akcijos ir ETF. Opcionai, ateities sandoriai ir obligacijos – ne.
 
+## Sutelktinis financavimas
+
+Platforma (Profitus, Indemo) vedama kaip sąskaita, kurios tipas „Sutelktinis financavimas“ (duomenų bazėje `OTHER`): įmokos − išėmimai + palūkanos − mokesčiai = platformos vertė. Ji rodoma kaip atskira turto klasė, o ne kaip pinigai.
+
+- Palūkanos – operacija „Korekcija“, kurios pastaba prasideda žodžiu „Palūkanos“. Jos įeina į bendrą pelną.
+- „CSV importas“ priima Profitus gautų palūkanų failą. „Metinė grąža“ yra visa išmoka: „Padidintos palūkanos“ į ją jau įskaičiuotos.
+- Vėluojančių ar nurašytų paskolų programa nežino: nuostolį reikia įvesti patiems.
+
 ## Skaičiavimo taisyklės
 
 - **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu. Šalia rodoma ir savikaina pirkimo valiuta, kad būtų galima palyginti su brokeriu.
 - **Realizuotas pelnas** = pardavimo suma − komisiniai − parduotos dalies vidutinė savikaina.
 - **Nerealizuotas pelnas** = dabartinė vertė − turimų vienetų savikaina.
-- **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių + palūkanos ir premijos (atpažįstamos iš IBKR ataskaitos) − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
+- **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių + palūkanos ir premijos (atpažįstamos iš IBKR ataskaitos arba pastabos „Palūkanos“) − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
 - **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.
 - **Dividendai** – yield on cost = 12 mėn. prognozė prieš mokesčius ÷ savikaina. Prognozė = naujausia išmoka už akciją (svyruojančiai – 12 mėn. vidurkis) × išmokų skaičius per metus × turimas kiekis.
 - **Rezultatas su dividendais** (prie pozicijos) = nerealizuotas + realizuotas + per visą laiką į rankas gauti dividendai. Procentai – nuo visų tos pozicijos pirkimų sumos.
-- **Grynasis turtas** = investicijos + pinigai + kitas turtas − skolos.
+- **Grynasis turtas** = investicijos + pinigai + sutelktinis financavimas + kitas turtas − skolos.
 - **ADJUSTMENT** su turtu keičia kiekį, o savikaina lieka (akcijų padalijimas). Nurašius visą kiekį, savikaina tampa nuostoliu. Be turto – koreguoja pinigų likutį.
 - **Pinigų likutis** – naujausias rankinis likutis ir vėlesnės operacijos. Sąskaitose, kur skaičiavimas iš operacijų išjungtas, galioja tik rankinis likutis.
 - **Kaina** – naujausia iš įvestos ir paskutinio sandorio kainos. Šaltinis ir data visada rodomi. Trūkstama kaina ar kursas nespėjami: suma pažymima kaip nepilna.

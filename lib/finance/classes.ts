@@ -6,7 +6,7 @@ import type { PortfolioSummary } from "./summary";
 import type { AssetType, FinanceTransaction, QuotedPrice } from "./types";
 
 /** Klasės, kurių vertės istorija žinoma. */
-export type ClassKey = AssetType | "CASH" | "OTHER";
+export type ClassKey = AssetType | "CASH" | "LOAN" | "OTHER";
 
 /** Trūksta tų klasių, kurių bent vienos pozicijos įvertinti negalima. */
 export type ClassTotals = Partial<Record<AssetType, { value: Decimal; cost: Decimal }>>;

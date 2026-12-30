@@ -161,6 +161,7 @@ describe("turto paskirstymas ir grynasis turtas", () => {
       calculateNetWorth({
         portfolioValue: dec("1000"),
         cash: dec("200"),
+        loans: dec("0"),
         otherAssets: dec("5000"),
         liabilities: dec("7000"),
       }).toString(),

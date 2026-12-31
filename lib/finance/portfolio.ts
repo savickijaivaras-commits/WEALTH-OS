@@ -1,4 +1,4 @@
-import { dec, sum, ZERO, type Decimal } from "./decimal";
+import { dec, sum, ZERO, type Decimal, type DecimalInput } from "./decimal";
 import { convertToBase } from "./fx";
 import { isInterest } from "./loans";
 import type { FinanceTransaction, Position, Valuation } from "./types";
@@ -59,6 +59,45 @@ export function calculateUnrealizedPnL(
     if (value) byAsset.set(assetId, value.minus(costBasis));
   }
   return { value: sum(byAsset.values()), byAsset };
+}
+
+export interface CurrencySplit {
+  currency: string;
+  /** Nerealizuotas pelnas pirkimo valiuta – toks, kokį rodo brokeris. */
+  local: Decimal;
+  localPercent: Decimal | null;
+  /** Kainos pokyčio dalis dabartiniu kursu, bazine valiuta. */
+  price: Decimal;
+  /** Likusi dalis – valiutos kurso pokytis nuo pirkimo. */
+  fx: Decimal;
+}
+
+/**
+ * Užsienio valiuta pirktos pozicijos nerealizuotas pelnas, padalytas į kainos ir valiutos dalis (jų suma – visas pelnas).
+ * null – pirkta bazine ar keliomis valiutomis, kaina kita valiuta arba vertė nežinoma.
+ */
+export function splitCurrencyEffect(
+  p: Pick<Position, "quantity" | "averageCostLocal"> & {
+    quote: { price: DecimalInput; currency: string } | null;
+    marketValue: Decimal | null;
+    unrealizedPnL: Decimal | null;
+  },
+  baseCurrency: string,
+): CurrencySplit | null {
+  const cost = p.averageCostLocal;
+  if (!cost || cost.currency === baseCurrency || p.quote?.currency !== cost.currency || !p.marketValue || !p.unrealizedPnL) return null;
+  const localValue = p.quantity.times(dec(p.quote.price));
+  if (localValue.isZero()) return null;
+  const localCost = p.quantity.times(cost.value);
+  const local = localValue.minus(localCost);
+  const price = local.times(p.marketValue).div(localValue);
+  return {
+    currency: cost.currency,
+    local,
+    localPercent: localCost.gt(0) ? local.div(localCost).times(100) : null,
+    price,
+    fx: p.unrealizedPnL.minus(price),
+  };
 }
 
 export function calculateRealizedPnL(positions: readonly Position[]): Decimal {

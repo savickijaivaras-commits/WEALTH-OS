@@ -110,6 +110,7 @@ Platforma (Profitus, Indemo) vedama kaip sąskaita, kurios tipas „Sutelktinis 
 - **Savikaina** – vidutinė svertinė viso portfelio lygiu, su pirkimo komisiniais, operacijos dienos kursu. Šalia rodoma ir savikaina pirkimo valiuta, kad būtų galima palyginti su brokeriu.
 - **Realizuotas pelnas** = pardavimo suma − komisiniai − parduotos dalies vidutinė savikaina.
 - **Nerealizuotas pelnas** = dabartinė vertė − turimų vienetų savikaina.
+- **Kainos ir valiutos dalys** (prie užsienio valiuta pirktos pozicijos): dėl kainos = pelnas pirkimo valiuta × dabartinis kursas, dėl kurso = likusi nerealizuoto pelno dalis.
 - **Bendras pelnas** = nerealizuotas + realizuotas + dividendai po mokesčių + palūkanos ir premijos (atpažįstamos iš IBKR ataskaitos arba pastabos „Palūkanos“) − atskiri mokesčiai. Įmokos ir išėmimai čia neįeina.
 - **Investuotas kapitalas** – turimų pozicijų savikaina, ne įmokų suma. Grynosios įmokos rodomos atskirai.
 - **Mokesčiai ir komisiniai** – apžvalgoje pagal metus, operacijos dienos kursu. Išskaityti mokesčiai rodomi atėmus grąžintus.

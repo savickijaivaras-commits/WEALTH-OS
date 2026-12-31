@@ -4,7 +4,7 @@ import { AssetDialog } from "@/components/forms/entity-dialogs";
 import { TransactionDialog, type TransactionOptions } from "@/components/forms/transaction-dialog";
 import { deleteAsset } from "@/lib/actions/records";
 import type { Asset } from "@/lib/data/queries";
-import { calculatePositionReturn, type Decimal, type PositionView } from "@/lib/finance";
+import { calculatePositionReturn, splitCurrencyEffect, type Decimal, type PositionView } from "@/lib/finance";
 import { formatMoney, formatPrice, formatQuantity } from "@/lib/format";
 import { ASSET_LABELS, PILLAR_LABELS, priceSourceLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,7 @@ export function PositionsList({
         const percent = p?.unrealizedPnL && p.costBasis.gt(0) ? p.unrealizedPnL.div(p.costBasis).times(100) : null;
         const received = dividends.get(asset.id);
         const result = p && received ? calculatePositionReturn(p, received) : null;
+        const split = p && isOpen ? splitCurrencyEffect(p, currency) : null;
         const pension = asset.pension_positions;
         return (
           <li key={asset.id} className="border-b px-5 py-4 last:border-0" data-testid={`position-${asset.symbol}`}>
@@ -65,6 +66,16 @@ export function PositionsList({
                 )}
               </div>
             </div>
+            {split && (
+              <dl
+                data-testid="currency-split"
+                className="mt-2 flex flex-wrap justify-end gap-x-5 gap-y-1 text-sm [&>div]:flex [&>div]:gap-1.5 [&_dt]:text-muted-foreground"
+              >
+                <div><dt>{result ? "Be dividendų: dėl kainos" : "Dėl kainos"}</dt><dd><Change value={split.price} currency={currency} /></dd></div>
+                <div><dt>Dėl {split.currency} kurso</dt><dd><Change value={split.fx} currency={currency} /></dd></div>
+                <div><dt>Pelnas {split.currency}</dt><dd><Change value={split.local} percent={split.localPercent} currency={split.currency} /></dd></div>
+              </dl>
+            )}
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               {p ? (
                 <dl className={cn("grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4", received && "lg:grid-cols-5")}>

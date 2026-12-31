@@ -426,3 +426,32 @@ test("sutelktinis financavimas: Profitus failas, vertė ir pelnas", async ({ pag
   await expect(page.getByTestId("class-CASH")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("apzvalga.png"), fullPage: true });
 });
+
+test("doleriais pirktos pozicijos pelnas padalijamas į kainos ir valiutos dalis", async ({ page }) => {
+  await registerUser(page);
+  await addAccount(page, "Brokeris");
+  await addAsset(page, "ETF", "JEPQ", "JPM NQ EQ PREM ACT UCITS ETF", "USD");
+  await addAsset(page, "ETF", "SPYL", "SPDR S&P 500 UCITS ETF");
+  await addTransaction(page, "Pirkimas", { Data: "2026-01-05", Turtas: "JEPQ – JPM NQ EQ PREM ACT UCITS ETF", Kiekis: "10", "Vieneto kaina": "100", Kursas: "0,8" });
+  await addTransaction(page, "Dividendai", { Data: "2026-03-05", Turtas: "JEPQ – JPM NQ EQ PREM ACT UCITS ETF", "Suma prieš mokesčius": "20", Kursas: "0,8" });
+  await addTransaction(page, "Pirkimas", { Data: "2026-01-05", Turtas: "SPYL – SPDR S&P 500 UCITS ETF", Kiekis: "10", "Vieneto kaina": "15" });
+  await page.goto("/prices");
+  await page.getByRole("button", { name: "Kaina", exact: true }).click();
+  await page.getByLabel("Turtas").selectOption({ label: "JEPQ – JPM NQ EQ PREM ACT UCITS ETF" });
+  await page.getByLabel("Kaina", { exact: true }).fill("95");
+  await save(page);
+  await page.getByRole("button", { name: "Valiutos kursas" }).click();
+  await page.getByLabel(/^1 USD/).fill("0,9");
+  await save(page);
+
+  await page.goto("/investments");
+  const position = page.getByTestId("position-JEPQ");
+  await expect(position).toBeVisible();
+  const text = plain(await position.innerText()).replace(/\s+/g, " ");
+  expect(text).toContain("+55,00 € (+6,9 %)");
+  expect(text).toContain("Be dividendų: dėl kainos −45,00 € Dėl USD kurso +100,00 € Pelnas USD −50,00 USD (−5,0 %)");
+  await expect(page.getByTestId("position-SPYL").getByTestId("currency-split")).toHaveCount(0);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: test.info().outputPath("pozicija.png"), fullPage: true });
+});
